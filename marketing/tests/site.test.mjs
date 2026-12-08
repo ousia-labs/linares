@@ -5,16 +5,17 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { renderSite, validateSettings } from "../scripts/build.mjs";
-import { loadCatalogues, validateCatalogues, renderTemplate } from "../scripts/locales.mjs";
+import { languages, loadCatalogues, validateCatalogues, renderTemplate } from "../scripts/locales.mjs";
 import { previewServer } from "../scripts/preview.mjs";
 
 const local = { origin: null, androidUrl: null, androidGroupUrl: "https://groups.google.com/g/example", iosUrl: null, githubUrl: null, contactName: null, contactEmail: null };
 
-test("three complete catalogues render usable pages without invented destinations", async () => {
+test("all supported catalogues render usable pages without invented destinations", async () => {
   const pages = await renderSite(local);
   const catalogues = await loadCatalogues();
-  assert.equal(Object.keys(pages).length, 23);
-  for (const [code, prefix] of [["en", ""], ["es", "es/"], ["ca", "ca/"]]) {
+  assert.equal(Object.keys(pages).length, 5 + 6 * languages.length);
+  for (const {code, path} of languages) {
+    const prefix = path.slice(1);
     const html = pages[prefix + "index.html"];
     assert.match(html, new RegExp(`<html lang="${code}">`));
     assert.ok(html.includes(catalogues[code].HERO_TITLE));
@@ -34,7 +35,7 @@ test("three complete catalogues render usable pages without invented destination
       assert.doesNotMatch(content, /\{\{|rel="canonical"|href="mailto:|href="https:\/\/github.com\//);
       assert.match(content, /class="github-link" role="img"/);
       for (const target of ["privacy/", "terms/"]) assert.ok(content.includes(`href="/${prefix}${target}"`));
-      for (const language of ["es", "ca"]) assert.ok(content.includes(`href="/${language}/${page}" lang="${language}"`));
+      for (const target of languages) assert.ok(content.includes(`href="${target.path}${page}" lang="${target.code}"`));
       if (["privacy/", "terms/"].includes(page)) assert.ok(content.includes(`href="/${prefix}${page}" aria-current="page"`));
       const footer = content.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)[1];
       assert.equal((footer.match(/<a\b/g) ?? []).length, 2);
@@ -76,7 +77,8 @@ test("only configured HTTPS downloads become links; domains remain optional", as
 test("beta onboarding keeps real first-step links and leaves missing downloads disabled", async () => {
   const pages = await renderSite(local);
   const catalogues = await loadCatalogues();
-  for (const [code, prefix] of [["en", ""], ["es", "es/"], ["ca", "ca/"]]) {
+  for (const {code, path} of languages) {
+    const prefix = path.slice(1);
     const android = pages[prefix + "android/index.html"];
     const ios = pages[prefix + "ios/index.html"];
     assert.ok(android.includes(catalogues[code].ANDROID_ACCOUNT_NOTE));
@@ -114,8 +116,9 @@ test("GitHub and public contact details are explicit, validated and escaped", as
 test("publication includes a complete sitemap and security headers without exposing local configuration", async () => {
   const pages = await renderSite({ ...local, origin: "https://linares.app" });
   assert.match(pages["robots.txt"], /Allow: \/\nSitemap: https:\/\/linares.app\/sitemap.xml/);
-  assert.equal((pages["sitemap.xml"].match(/<loc>/g) ?? []).length, 15);
-  for (const prefix of ["", "es/", "ca/"]) {
+  assert.equal((pages["sitemap.xml"].match(/<loc>/g) ?? []).length, 5 * languages.length);
+  for (const {path} of languages) {
+    const prefix = path.slice(1);
     for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
       assert.ok(pages["sitemap.xml"].includes(`<loc>https://linares.app/${prefix}${page}</loc>`));
     }
@@ -146,11 +149,19 @@ test("loopback preview serves public routes, correct 404s and no source files", 
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
   }
-  for (const prefix of ["/", "/es/", "/ca/"]) {
-    for (const page of ["android/", "ios/"]) {
+  for (const {path: prefix, code} of languages) {
+    for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
       const response = await fetch(base + prefix + page);
       assert.equal(response.status, 200);
-      assert.match(await response.text(), /class="beta-install wrap"/);
+      assert.match(await response.text(), new RegExp(`<html lang="${code}">`));
+    }
+    const missing = await fetch(base + prefix + "missing");
+    assert.equal(missing.status, 404);
+    assert.match(await missing.text(), new RegExp(`<html lang="${code}">`));
+    if (prefix !== "/") {
+      const redirect = await fetch(base + prefix.slice(0, -1) + "?ref=test", {redirect: "manual"});
+      assert.equal(redirect.status, 308);
+      assert.equal(redirect.headers.get("location"), prefix + "?ref=test");
     }
   }
   for (const path of ["/site.json", "/package.json", "/wrangler.jsonc", "/_headers", "/privacy.html", "/terms.html", "/.git/config", "/scripts/build.mjs", "/%2e%2e/README.md", "/not-found"]) {

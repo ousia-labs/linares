@@ -18,9 +18,10 @@ npm run preview
 Open **http://127.0.0.1:4176/**. Stop with Ctrl-C. Rebuild with `npm run build`
 after edits, then refresh. The preview serves only `dist/`, disables caching and
 sends `X-Robots-Tag: noindex, nofollow`. It does not expose source files.
-English is `/`, Spanish `/es/` and Catalan `/ca/`, matching the app’s languages.
+English is `/`, Spanish `/es/`, Catalan `/ca/`, German `/de/`, French `/fr/`,
+Italian `/it/` and European Portuguese `/pt/`, matching the app’s languages.
 The language menu and FAQ use native HTML; no browser JavaScript is needed.
-Privacy and terms are at `/privacy/` and `/terms/`, also under `/es/` and `/ca/`.
+Privacy and terms are at `/privacy/` and `/terms/`, also under every language prefix.
 Android and iPhone beta instructions are at `/android/` and `/ios/`, with the
 same translated routes. Language switching keeps the current page. Every footer
 centers just the privacy and terms links.
@@ -96,7 +97,7 @@ The first upload used Wrangler 4.152.0 and created deployment `beb55785` on
 2026-12-08. Reuse this project for updates;
 do not create a Worker or deploy the repository root. `_headers` supplies the
 static security policy and prevents indexing of the Pages hostname. The confirmed
-`site.json` origin supplies canonical links, alternate languages and a 15-page
+`site.json` origin supplies canonical links, alternate languages and a 35-page
 sitemap. Builds without an origin block indexing; local previews always send
 `X-Robots-Tag: noindex, nofollow`. Cloudflare email-obfuscation exemptions preserve
 the contact links without JavaScript. No analytics, remote fonts, account flows
@@ -104,5 +105,5 @@ or product APIs are included in this site.
 
 See [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
 and [custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
-The domain and HTTPS certificate are active. All 15 production pages were checked
-over HTTPS on 2026-12-08.
+The domain and HTTPS certificate are active. The build generates 35 content pages
+and a translated 404 page for each language.

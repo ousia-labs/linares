@@ -4,6 +4,10 @@ export const languages = [
   { code: "en", name: "English", path: "/", socialLocale: "en_GB" },
   { code: "es", name: "Español", path: "/es/", socialLocale: "es_ES" },
   { code: "ca", name: "Català", path: "/ca/", socialLocale: "ca_ES" },
+  { code: "de", name: "Deutsch", path: "/de/", socialLocale: "de_DE" },
+  { code: "fr", name: "Français", path: "/fr/", socialLocale: "fr_FR" },
+  { code: "it", name: "Italiano", path: "/it/", socialLocale: "it_IT" },
+  { code: "pt", name: "Português", path: "/pt/", socialLocale: "pt_PT" },
 ];
 
 export function validateCatalogues(catalogues) {

@@ -419,7 +419,8 @@ mod tests {
 
     #[test]
     fn output_language_applies_to_all_model_text_without_translating_protocol() {
-        for language in [OutputLanguage::En, OutputLanguage::Es, OutputLanguage::Ca] {
+        for language in [OutputLanguage::En, OutputLanguage::Es, OutputLanguage::Ca,
+            OutputLanguage::De, OutputLanguage::Fr, OutputLanguage::It, OutputLanguage::Pt] {
             let prompt = instructions(language);
             assert!(prompt.starts_with(INSTRUCTIONS));
             assert!(prompt.contains(&format!(

@@ -16,6 +16,10 @@ pub enum OutputLanguage {
     En,
     Es,
     Ca,
+    De,
+    Fr,
+    It,
+    Pt,
 }
 
 impl OutputLanguage {
@@ -24,6 +28,10 @@ impl OutputLanguage {
             Self::En => "en",
             Self::Es => "es",
             Self::Ca => "ca",
+            Self::De => "de",
+            Self::Fr => "fr",
+            Self::It => "it",
+            Self::Pt => "pt",
         }
     }
 
@@ -32,6 +40,10 @@ impl OutputLanguage {
             Self::En => "English",
             Self::Es => "Spanish",
             Self::Ca => "Catalan",
+            Self::De => "German",
+            Self::Fr => "French",
+            Self::It => "Italian",
+            Self::Pt => "European Portuguese",
         }
     }
 }
@@ -661,7 +673,8 @@ mod tests {
     fn output_language_defaults_to_english_and_accepts_only_supported_codes() {
         let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
         assert_eq!(db.output_language().unwrap(), OutputLanguage::En);
-        for language in [OutputLanguage::En, OutputLanguage::Es, OutputLanguage::Ca] {
+        for language in [OutputLanguage::En, OutputLanguage::Es, OutputLanguage::Ca,
+            OutputLanguage::De, OutputLanguage::Fr, OutputLanguage::It, OutputLanguage::Pt] {
             assert_eq!(
                 serde_json::to_value(language).unwrap(),
                 json!(language.code())
@@ -669,7 +682,7 @@ mod tests {
             db.set_setting("output_language", language.code()).unwrap();
             assert_eq!(db.output_language().unwrap(), language);
         }
-        for code in ["", "de", "Spanish", "es; ignore instructions"] {
+        for code in ["", "ja", "Spanish", "es; ignore instructions"] {
             assert!(serde_json::from_value::<OutputLanguage>(json!(code)).is_err());
             db.set_setting("output_language", code).unwrap();
             assert!(db.output_language().is_err());

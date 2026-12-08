@@ -71,7 +71,7 @@ export interface Auth {
 export interface Settings {
   enginePath: string;
   model: string;
-  outputLanguage: "en" | "es" | "ca";
+  outputLanguage: "en" | "es" | "ca" | "de" | "fr" | "it" | "pt";
   theme: "green" | "blue";
   showBestMove: boolean;
 }
