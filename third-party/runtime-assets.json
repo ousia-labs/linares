@@ -1,0 +1,20 @@
+{
+  "arasan": {
+    "repository": "https://github.com/jdart1/arasan-chess.git",
+    "tag": "v26.1",
+    "commit": "0c0bebd04b5e5b99560cfd0998fd1cc48a97f8a9",
+    "network": {
+      "file": "arasanv8-20261005.nnue",
+      "size": 25024576,
+      "sha256": "1f98bc6c1ac615646d66d409e138225c56765ad0c1065f1ce20a22a56c631927"
+    }
+  },
+  "recognition": {
+    "repository": "https://huggingface.co/joelseytre/chessq-lite",
+    "commit": "a0393fdd5a7dfafd1a6d91e0d9b7c50aeacff025",
+    "noticeCommit": "253a517920a3601a06f93b0bfb02b3fee96fc35f",
+    "file": "cq-vit-s-644-v6-seed1-onnx-int8-r1.onnx",
+    "size": 35905331,
+    "sha256": "b5469a816bbc0c0574c4c02da6aff95286b1e3c90cb233e4e3d8750e1eed6e51"
+  }
+}

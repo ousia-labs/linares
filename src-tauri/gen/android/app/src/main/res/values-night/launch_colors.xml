@@ -1,0 +1,5 @@
+<resources>
+    <color name="launch_canvas">#2C2C2C</color>
+    <color name="launch_ink">#EEEEEE</color>
+    <bool name="launch_light_system_bars">false</bool>
+</resources>

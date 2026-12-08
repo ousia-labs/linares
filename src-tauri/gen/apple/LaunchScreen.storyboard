@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="17150" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="Y6W-OH-hqX">
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="17122"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--View Controller-->
+        <scene sceneID="s0d-6b-0kx">
+            <objects>
+                <viewController id="Y6W-OH-hqX" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="5EZ-qb-Rvc">
+                        <rect key="frame" x="0.0" y="0.0" width="414" height="896"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
+                        <subviews>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="launch-logo">
+                                <rect key="frame" x="151" y="392" width="112" height="112"/>
+                                <subviews>
+                                    <view contentMode="scaleToFill" id="launch-one"><rect key="frame" x="21" y="19.25" width="31.5" height="31.5"/><color key="backgroundColor" name="LaunchInk"/></view>
+                                    <view contentMode="scaleToFill" id="launch-two"><rect key="frame" x="59.5" y="57.75" width="31.5" height="31.5"/><color key="backgroundColor" name="LaunchInk"/></view>
+                                    <view contentMode="scaleToFill" id="launch-blue"><rect key="frame" x="59.5" y="19.25" width="31.5" height="31.5"/><color key="backgroundColor" red="0" green="0.4784313725" blue="0.568627451" alpha="1" colorSpace="custom" customColorSpace="sRGB"/></view>
+                                </subviews>
+                                <constraints><constraint firstAttribute="width" constant="112" id="logo-width"/><constraint firstAttribute="height" constant="112" id="logo-height"/></constraints>
+                            </view>
+                        </subviews>
+                        <color key="backgroundColor" name="LaunchCanvas"/>
+                        <constraints>
+                            <constraint firstItem="launch-logo" firstAttribute="centerX" secondItem="5EZ-qb-Rvc" secondAttribute="centerX" id="logo-x"/>
+                            <constraint firstItem="launch-logo" firstAttribute="centerY" secondItem="5EZ-qb-Rvc" secondAttribute="centerY" id="logo-y"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Ief-a0-LHa" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <namedColor name="LaunchCanvas"><color red="0.9568627451" green="0.9568627451" blue="0.9411764706" alpha="1" colorSpace="custom" customColorSpace="sRGB"/></namedColor>
+        <namedColor name="LaunchInk"><color red="0.1725490196" green="0.1725490196" blue="0.1725490196" alpha="1" colorSpace="custom" customColorSpace="sRGB"/></namedColor>
+    </resources>
+</document>

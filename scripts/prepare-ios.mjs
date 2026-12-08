@@ -1,0 +1,20 @@
+import {execFileSync} from "node:child_process";
+import {copyFileSync, existsSync, mkdirSync, readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+
+const {arasan} = JSON.parse(readFileSync(new URL("../third-party/runtime-assets.json", import.meta.url), "utf8"));
+const root = fileURLToPath(new URL("../", import.meta.url));
+const source = path.join(root, ".local/arasan-src");
+const {commit} = arasan;
+mkdirSync(path.dirname(source), {recursive: true});
+if (!existsSync(source)) execFileSync("git", ["clone", "--depth", "1", "--branch", arasan.tag, arasan.repository, source], {stdio: "inherit"});
+if (execFileSync("git", ["rev-parse", "HEAD"], {cwd: source, encoding: "utf8"}).trim() !== commit) throw new Error(`Arasan checkout does not match the pinned ${arasan.tag} commit.`);
+const network = readFileSync(path.join(source, "network", arasan.network.file));
+if (network.length !== arasan.network.size || createHash("sha256").update(network).digest("hex") !== arasan.network.sha256) throw new Error("Arasan network checksum mismatch.");
+const notices = path.join(root, "src-tauri/gen/apple/assets/arasan");
+mkdirSync(notices, {recursive: true});
+mkdirSync(path.join(root, "src-tauri/gen/apple/TestFixtures"), {recursive: true});
+copyFileSync(path.join(source, "LICENSE"), path.join(notices, "LICENSE"));
+console.log("Pinned iOS Arasan source, network and license prepared. Cargo builds the embedded library.");

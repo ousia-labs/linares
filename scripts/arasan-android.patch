@@ -1,0 +1,14 @@
+diff --git a/src/Makefile b/src/Makefile
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -435,8 +435,9 @@
+ 	cd $(PROFILE) && $(LD) $(PROF_USE) $(OPT) $(LTO) $(ARASANX_PROFILE_OBJS) $(DEBUG) $(CXXFLAGS) -o $@ -lstdc++ $(LIBS) $(SMPLIB)
+ else
+ # non-PGO build
++CXXLIB ?= -lstdc++
+ $(EXPORT)/$(ARASANX):  $(ARASANX_OBJS)
+-	cd $(BUILD) && $(LD) $(LDFLAGS) $(LTO) $(ARASANX_OBJS) $(DEBUG) $(CXXFLAGS) -o $(EXPORT)/$(ARASANX) -lstdc++ $(LIBS) $(SMPLIB)
++	cd $(BUILD) && $(LD) $(LDFLAGS) $(LTO) $(ARASANX_OBJS) $(DEBUG) $(CXXFLAGS) -o $(EXPORT)/$(ARASANX) $(CXXLIB) $(LIBS) $(SMPLIB)
+ endif
+ endif
+ 

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f4f0">
+  <title>{{IOS_META_TITLE}}</title>
+  <meta name="description" content="{{IOS_DESCRIPTION}}">
+  {{URL_METADATA}}
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{STYLESHEET}}">
+</head>
+<body class="beta-page">
+  <a class="skip-link" href="#main">{{SKIP_LINK}}</a>
+  <header class="site-header wrap"><a class="brand" href="{{HOME_PATH}}" aria-label="{{HOME_LABEL}}">{{LOGO}}<span>Linares</span></a><div class="header-actions">{{LANGUAGE_MENU}}{{GITHUB_LINK}}</div></header>
+  <main id="main" class="beta-install wrap">
+    <h1>{{IOS_TITLE}}</h1>
+    <p class="beta-subtitle">{{IOS_SUBTITLE}}</p>
+    <ol class="steps beta-steps" role="list">
+      <li>
+        <span class="step-number" aria-hidden="true">01</span>
+        <div>
+          <h2>{{IOS_INSTALL_TITLE}}</h2>
+          <p>{{IOS_INSTALL_BODY}}</p>
+          <a class="button primary" href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener noreferrer">{{IOS_GET_TESTFLIGHT}}</a>
+        </div>
+      </li>
+      <li>
+        <span class="step-number" aria-hidden="true">02</span>
+        <div>
+          <h2>{{IOS_JOIN_TITLE}}</h2>
+          <p>{{IOS_JOIN_BODY}}</p>
+          {{IOS_DOWNLOAD}}
+          {{IOS_NOTICE}}
+        </div>
+      </li>
+    </ol>
+  </main>
+
+  {{FOOTER}}
+</body>
+</html>

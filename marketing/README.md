@@ -1,0 +1,108 @@
+# Linares marketing
+
+A static marketing site with HTML/CSS templates, validated translation
+catalogues, a Node build, and a
+loopback-only preview serving explicit public files. The layout uses Linares’s
+existing three-square mark, cream/charcoal/blue palette and system fonts.
+
+## Run locally
+
+Requires Node 22 or newer. No dependencies or account setup are needed.
+
+```sh
+cd marketing
+npm test
+npm run preview
+```
+
+Open **http://127.0.0.1:4176/**. Stop with Ctrl-C. Rebuild with `npm run build`
+after edits, then refresh. The preview serves only `dist/`, disables caching and
+sends `X-Robots-Tag: noindex, nofollow`. It does not expose source files.
+English is `/`, Spanish `/es/` and Catalan `/ca/`, matching the app’s languages.
+The language menu and FAQ use native HTML; no browser JavaScript is needed.
+Privacy and terms are at `/privacy/` and `/terms/`, also under `/es/` and `/ca/`.
+Android and iPhone beta instructions are at `/android/` and `/ios/`, with the
+same translated routes. Language switching keeps the current page. Every footer
+centers just the privacy and terms links.
+
+## Edit
+
+- `index.html`, `android.html`, `ios.html`, `privacy.html`, `terms.html` and
+  `404.html`: shared page templates.
+- `styles.css`: responsive layout and brand colors.
+- `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
+- `assets/`: code-native brand vectors matching the app’s logo geometry.
+- `site.json`: domain, Android beta group, Android/iPhone downloads, public GitHub repository URL,
+  and public contact name/email. Unconfigured values are `null`.
+
+Homepage platform buttons open the localized beta instructions, even while the
+final download URLs are unset. Android has two steps:
+join the Google Group, then opt into the Play test and install. iPhone has two
+steps: install TestFlight, then accept the beta invitation and install Linares.
+The first-step links open in another tab so users can return to the instructions.
+Final download controls stay disabled with an availability explanation until
+their real HTTPS URLs are supplied; missing links remain `null`, never empty
+anchors or guessed store destinations. The optional `origin` enables canonical and language metadata once a
+domain is selected; it must be a credential-free HTTPS origin. Stylesheet URLs
+contain a content hash so changes invalidate old styles.
+
+The Android closed-beta tester group is `linareschess@googlegroups.com`, supplied
+by the owner. `androidGroupUrl` points to `https://groups.google.com/g/linareschess`.
+Use the email address in Play Console's Google Groups tester setting. Testers
+must join the group and opt into the Play test with the same Google account.
+Group access and self-joining have not been verified; the Play release is not
+available yet, so keep `androidUrl` unset until the actual download is confirmed.
+
+The GitHub mark sits beside the language menu and links to
+`https://github.com/ousia-labs/linares`, configured through `githubUrl`.
+Setting that value to null renders an accessible, labelled non-link.
+Set `contactName` and `contactEmail` together to add the public
+contact to both legal pages. The confirmed contact is Robin Srimal /
+`support@ousia-labs.com`.
+
+The privacy and terms text describes the current test build and Cloudflare-hosted
+website, including the confirmed operator/contact and support handling. Linares's
+own source and this site use the root [MIT license](../LICENSE). ChessQ model
+files retain their separate PolyForm Noncommercial terms. Free app usage does not imply free
+access to an external conversation provider.
+
+Policy references: [EU privacy information](https://commission.europa.eu/law/law-topic/data-protection/information-individuals_en),
+[OpenAI privacy](https://openai.com/policies/privacy-policy/),
+[GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement),
+[Cloudflare privacy](https://www.cloudflare.com/privacypolicy/),
+and [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+App behaviour was checked against `src-tauri/src/{auth,agent,store,recognition}.rs`.
+
+The GitHub mark is from [Primer Octicons](https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg).
+Its MIT notice is retained in `assets/OCTICONS-LICENSE.txt` and included in the public output.
+
+## Cloudflare publication
+
+Upload only `dist/` to the Cloudflare Pages Direct Upload project `linares`,
+production branch `main`. The Pages hostname is `linares-7mn.pages.dev`; the
+registered custom domain is `linares.app`. Its proxied apex CNAME points to that
+Pages hostname. No `www` hostname is configured. Keep credentials in Wrangler's
+existing local login, never in the repository.
+
+With Wrangler available and logged into the owner's Cloudflare account, run:
+
+```sh
+npm run build
+npm test
+wrangler pages deploy dist --project-name linares --branch main
+```
+
+The first upload used Wrangler 4.152.0 and created deployment `beb55785` on
+2026-12-08. Reuse this project for updates;
+do not create a Worker or deploy the repository root. `_headers` supplies the
+static security policy and prevents indexing of the Pages hostname. The confirmed
+`site.json` origin supplies canonical links, alternate languages and a 15-page
+sitemap. Builds without an origin block indexing; local previews always send
+`X-Robots-Tag: noindex, nofollow`. Cloudflare email-obfuscation exemptions preserve
+the contact links without JavaScript. No analytics, remote fonts, account flows
+or product APIs are included in this site.
+
+See [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+and [custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
+The domain and HTTPS certificate are active. All 15 production pages were checked
+over HTTPS on 2026-12-08.

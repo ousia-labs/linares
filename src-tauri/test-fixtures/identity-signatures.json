@@ -1,0 +1,22 @@
+{
+  "note": "Synthetic OpenSSL-signed fixtures, expiring in 2100. Signing keys were discarded.",
+  "cases": [
+    {
+      "key": {
+        "kty": "RSA",
+        "n": "whA_uXbl8FOKCr74r2Xxb4o8A9FFaq9sY_I_Rh6HkxbmdhphjamKy1bPs8TpR2_WP08tfA8AoIPHNANF3l1TI0aiASC4dRoDV8cbGApHs70aQeHgKYgrgHRPONBxnwb0yZSiGTFtmIk02uEIyDEuUlo2Pb-uXtZSWlVTT4hjYi_Tsv9q3BgJMwPy0Jv_njLWIHWP9C9_02GkjaXtuCeovGuj5acAwUrXqvLpKOxZXcAQs0psgLlW36-IkBkgfh7Y29meVkK2WvjkXUt8Iijkni0X7PPrkc79DvvU4WRrv7R70jXAGgVOUKwIdSA_a72FxqND04Whr770VzSNrrIbRw",
+        "e": "AQAB"
+      },
+      "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtUlMyNTYifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsImF1ZCI6InN5bnRoZXRpYy1jbGllbnQiLCJzdWIiOiJzeW50aGV0aWMtdXNlciIsImV4cCI6NDEwMjQ0NDgwMH0.gT_uZvlcIugH2L5hKjG4U1nA_XF-_TRMaY1OtDzJVnpBGQNaIqAIhyEupE0lkiHd1EfLzOL-3IB_2LHXJ8WVllaqW509Q5bIlPxzqfNXT80-c2C_ilfjDOfKRQaTJpoPOtHhCElWHFMBtqbOJqEJYpaQgLbVGfU5ByIRVbIdeuEjTCSmdx4neFclRz26xX3XXZ7RVNCLlL8BfHbQp8t0HYnP8jObCBYFtN-RhgYoxdO0qWrHblwozlCg9svTd-BL7QjriitouqpvH1PpH1LtXiYkCzNopj_i2mv2VAaUI2Gg7tco-_IjPgv7OwoJjNpysM1PeB2u69C7EbuSPahq8A"
+    },
+    {
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "Uxh4JSFWjFEFjyMXe1sUe-gPU3yQFU0GknRBNxSia68",
+        "y": "IvQ1wEaJdzBHpxiX0XL7IOz58f5ZoKzoN7TBmKTAhwg"
+      },
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsImF1ZCI6InN5bnRoZXRpYy1jbGllbnQiLCJzdWIiOiJzeW50aGV0aWMtdXNlciIsImV4cCI6NDEwMjQ0NDgwMH0.H4hzYRbRn68S_UtqTfJ_xxmQpRHL5xOgnEA0-Zwz_XlZbpeZkZAYYGx0xQRdCOr8B2Kp4IuMNtsNOqbcPe4RIg"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f4f0">
+  <title>{{ANDROID_META_TITLE}}</title>
+  <meta name="description" content="{{ANDROID_DESCRIPTION}}">
+  {{URL_METADATA}}
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{STYLESHEET}}">
+</head>
+<body class="beta-page">
+  <a class="skip-link" href="#main">{{SKIP_LINK}}</a>
+  <header class="site-header wrap"><a class="brand" href="{{HOME_PATH}}" aria-label="{{HOME_LABEL}}">{{LOGO}}<span>Linares</span></a><div class="header-actions">{{LANGUAGE_MENU}}{{GITHUB_LINK}}</div></header>
+  <main id="main" class="beta-install wrap">
+    <h1>{{ANDROID_TITLE}}</h1>
+    <p class="beta-subtitle">{{ANDROID_ACCOUNT_NOTE}}</p>
+    <ol class="steps beta-steps" role="list">
+      <li>
+        <span class="step-number" aria-hidden="true">01</span>
+        <div>
+          <h2>{{ANDROID_JOIN_TITLE}}</h2>
+          <p>{{ANDROID_JOIN_BODY}}</p>
+          <a class="button primary" href="{{ANDROID_GROUP_URL}}" target="_blank" rel="noopener noreferrer">{{ANDROID_JOIN_GROUP}}</a>
+        </div>
+      </li>
+      <li>
+        <span class="step-number" aria-hidden="true">02</span>
+        <div>
+          <h2>{{ANDROID_INSTALL_TITLE}}</h2>
+          <p>{{ANDROID_INSTALL_BODY}}</p>
+          {{ANDROID_DOWNLOAD}}
+          {{ANDROID_NOTICE}}
+        </div>
+      </li>
+    </ol>
+  </main>
+
+  {{FOOTER}}
+</body>
+</html>

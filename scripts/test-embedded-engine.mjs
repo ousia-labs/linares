@@ -1,0 +1,13 @@
+import {execFileSync} from "node:child_process";
+import {mkdirSync, readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+const {arasan} = JSON.parse(readFileSync(new URL("../third-party/runtime-assets.json", import.meta.url), "utf8"));
+const root = fileURLToPath(new URL("../", import.meta.url));
+const source = path.join(root, ".local/arasan-src/src");
+const native = path.join(root, "src-tauri/native");
+const output = path.join(root, ".local/embedded-engine-test");
+mkdirSync(output, {recursive: true});
+const sources = readFileSync(path.join(native, "arasan-sources.txt"), "utf8").trim().split(/\s+/).map(file => path.join(source, file));
+execFileSync("xcrun", ["--sdk", "macosx", "clang++", "-std=c++17", "-O3", "-DNDEBUG", "-DSIMD", "-DNEON", "-fno-strict-aliasing", "-I", source, "-I", path.join(source, "nnue"), ...sources, path.join(native, "arasan.cpp"), path.join(native, "arasan_test.cpp"), "-o", path.join(output, "test")], {stdio: "inherit"});
+execFileSync(path.join(output, "test"), [path.join(root, ".local/arasan-src/network", arasan.network.file)], {stdio: "inherit"});
