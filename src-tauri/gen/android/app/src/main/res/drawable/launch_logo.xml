@@ -1,25 +1,9 @@
-<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt">
-    <aapt:attr name="android:drawable">
-        <vector android:width="288dp" android:height="288dp"
-            android:viewportWidth="288" android:viewportHeight="288">
-            <group android:translateX="88" android:translateY="88" android:scaleX="0.875" android:scaleY="0.875">
-                <path android:fillColor="@color/launch_ink" android:pathData="M24,22h36v36H24z"/>
-                <path android:fillColor="@color/launch_ink" android:pathData="M68,66h36v36H68z"/>
-                <group android:name="blue" android:translateX="44" android:translateY="-44">
-                    <path android:fillColor="#007A91" android:pathData="M24,66h36v36H24z"/>
-                </group>
-            </group>
-        </vector>
-    </aapt:attr>
-    <target android:name="blue">
-        <aapt:attr name="android:animation">
-            <set android:ordering="together">
-                <objectAnimator android:propertyName="translateX" android:valueFrom="44" android:valueTo="0"
-                    android:valueType="floatType" android:duration="1000" android:interpolator="@android:interpolator/linear"/>
-                <objectAnimator android:propertyName="translateY" android:valueFrom="-44" android:valueTo="0"
-                    android:valueType="floatType" android:duration="1000" android:interpolator="@android:interpolator/linear"/>
-            </set>
-        </aapt:attr>
-    </target>
-</animated-vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <group android:translateX="88" android:translateY="88" android:scaleX="0.875" android:scaleY="0.875">
+        <path android:fillColor="@color/launch_ink" android:pathData="M24,22h36v36H24z"/>
+        <path android:fillColor="@color/launch_ink" android:pathData="M68,66h36v36H68z"/>
+        <path android:fillColor="#007A91" android:pathData="M24,66h36v36H24z"/>
+    </group>
+</vector>

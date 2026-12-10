@@ -25,7 +25,8 @@
   },
   "bundle": {
     "resources": { "resources/recognition-notices/": "recognition-notices/" },
-    "android": {"minSdkVersion": 28},
+    "android": {"minSdkVersion": 28, "versionCode": 1000},
+    "iOS": {"developmentTeam": "XUTMJDN8V6", "bundleVersion": "1"},
     "active": true,
     "targets": "all",
     "icon": [

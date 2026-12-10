@@ -54,18 +54,9 @@ svg { flex-shrink: 0; }
   display: grid;
   place-items: center;
   background: var(--canvas);
-  animation: launch-fade 500ms linear 1000ms both;
 }
 .launch-logo { width: 112px; height: 112px; fill: var(--thinking-ink); }
-.launch-blue { fill: #007a91; animation: launch-move 1000ms linear both; }
-@keyframes launch-move {
-  from { transform: translate(44px, -44px); }
-  to { transform: translate(0, 0); }
-}
-@keyframes launch-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
+.launch-blue { fill: #007a91; }
 .ios-app {
   width: 100%;
   height: var(--app-height, 100dvh);
@@ -415,8 +406,6 @@ dialog:focus { outline: none; }
   97%, 100% { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .launch-splash { animation-duration: 1ms; animation-delay: 0ms; }
-  .launch-blue { animation: none; }
   .evaluation-white { transition: none; }
   dialog { transition: none; }
   .spin, .thinking-mark .corner-tiles, .thinking-mark .corner-accent { animation: none; }

@@ -14,6 +14,12 @@ val tauriProperties = Properties().apply {
     }
 }
 
+val releaseSigningFile = file(
+    providers.environmentVariable("TAURI_ANDROID_SIGNING_PROPERTIES").getOrElse(
+        "${System.getProperty("user.home")}/.config/linares/android/signing.properties"
+    )
+)
+
 android {
     compileSdk = 37
     ndkVersion = "26.1.10909125"
@@ -27,6 +33,22 @@ android {
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
+    signingConfigs {
+        create("release") {
+            if (releaseSigningFile.isFile) {
+                val properties = Properties().apply {
+                    releaseSigningFile.inputStream().use { load(it) }
+                }
+                fun required(name: String) = requireNotNull(properties.getProperty(name)?.takeIf { it.isNotBlank() }) {
+                    "Missing $name in Android release signing properties"
+                }
+                storeFile = file(required("storeFile"))
+                storePassword = required("storePassword")
+                keyAlias = required("keyAlias")
+                keyPassword = required("keyPassword")
+            }
+        }
+    }
     buildTypes {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -35,10 +57,13 @@ android {
             isMinifyEnabled = false
         }
         getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            ndk.debugSymbolLevel = "SYMBOL_TABLE"
             optimization {
                enable = true
             }
             proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
                 *fileTree(".") {
                   include("**/*.pro")
                   exclude("build/**")

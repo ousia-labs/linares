@@ -40,7 +40,11 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
         return {connected: true, sharing: true, email: "test@example.com"};
       },
       disconnect_chatgpt: async () => { w.signedOut = true; },
-      bootstrap: async () => {return clone({threads, settings, platform: w.testPlatform ?? (w.iosBuild ? "ios" : "macos"), nativeSplash: w.nativeSplash ?? false, analysisAvailable: !w.analysisUnavailable, auth: {connected: !w.signedOut, sharing: !w.signedOut, email: w.signedOut ? null : "test@example.com"}, authError: null, dataDir: "/test/data"});},
+      bootstrap: async () => {
+        if (w.deferBootstrap) await new Promise<void>(resolve => { w.finishBootstrap = resolve; });
+        if (w.failBootstrap) throw new Error("Could not load positions");
+        return clone({threads, settings, platform: w.testPlatform ?? (w.iosBuild ? "ios" : "macos"), nativeSplash: w.nativeSplash ?? false, analysisAvailable: !w.analysisUnavailable, auth: {connected: !w.signedOut, sharing: !w.signedOut, email: w.signedOut ? null : "test@example.com"}, authError: null, dataDir: "/test/data"});
+      },
       list_models: async () => {return [{id: "test-model", name: "Test model"}];},
       recognize_position: async () => {
           if (w.deferRecognition) await new Promise<void>(resolve => w.pendingRecognition.push(resolve));

@@ -20,7 +20,6 @@ import "./App.css";
 function App() {
   const [screen, setScreen] = useState<"home" | "analysis">("home");
   const [threads, setThreads] = useState<Thread[]>([]);
-  const [launching, setLaunching] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const [analysisAvailable, setAnalysisAvailable] = useState(true);
   const [platform, setPlatform] = useState(window.__LINARES_PLATFORM__ ?? "");
   const [loading, setLoading] = useState(isNative);
@@ -74,7 +73,6 @@ function App() {
     setThreads(data.threads);
     setAnalysisAvailable(data.analysisAvailable !== false);
     setPlatform(data.platform);
-    if (data.nativeSplash) setLaunching(false);
     preferences.refreshAuth(data);
     conversation.refreshThread(data.threads);
     return data;
@@ -162,16 +160,14 @@ function App() {
 
   return (
     <LanguageContext.Provider value={settings.outputLanguage}>
-    {launching && <div className="launch-splash" role="status" aria-label={t("Opening")} onAnimationEnd={(event) => {
-      if (event.target === event.currentTarget) setLaunching(false);
-    }}>
+    {loading && <div className="launch-splash" role="status" aria-label={t("Opening")}>
       <svg className="launch-logo" viewBox="0 0 128 128" aria-hidden="true">
         <path d="M24 22h36v36H24z" />
         <path d="M68 66h36v36H68z" />
         <path className="launch-blue" d="M24 66h36v36H24z" />
       </svg>
     </div>}
-    <div className={`ios-app ${boardView ? "board-screen" : ""} ${composerFocused ? "keyboard-open" : ""}`} data-theme={settings.theme} inert={launching}>
+    <div className={`ios-app ${boardView ? "board-screen" : ""} ${composerFocused ? "keyboard-open" : ""}`} data-theme={settings.theme} inert={loading}>
       {boardView ? <BoardFlow boardView={boardView} settings={settings} settingsPending={preferences.pending}
         analysisAvailable={analysisAvailable} busy={busy} alert={alert} onSettingsChange={preferences.update}
         onOpenSettings={() => setSettingsOpen(true)} onCreate={createPosition}

@@ -68,4 +68,6 @@ codegen-units = 1
 lto = true
 opt-level = 3
 panic = "abort"
-strip = true
+# Keep optimized Rust line tables for crash reports and the Xcode 27 Swift bridge.
+debug = "line-tables-only"
+strip = "none"

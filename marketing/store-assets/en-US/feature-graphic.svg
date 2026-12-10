@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <title>Linares — Meet your new chess coach.</title>
+  <rect width="1024" height="500" fill="#f4f4f0"/>
+  <g fill="#2c2c2c">
+    <rect x="190" y="160" width="81" height="81"/>
+    <rect x="289" y="259" width="81" height="81"/>
+  </g>
+  <rect x="190" y="259" width="81" height="81" fill="#007a91"/>
+  <g fill="#2c2c2c" font-family="Arial, sans-serif" font-size="62" font-weight="600" letter-spacing="-2">
+    <text x="428" y="235">Meet your new</text>
+    <text x="428" y="305">chess coach.</text>
+  </g>
+</svg>

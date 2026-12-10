@@ -3,6 +3,7 @@ package com.robinsrimal.linares
 import android.app.UiModeManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Animatable
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -73,6 +74,7 @@ class AppearanceTest {
                     assertEquals(dark, activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
                     assertEquals(if (dark) Color.rgb(44, 44, 44) else Color.rgb(244, 244, 240), activity.getColor(R.color.launch_canvas))
                     assertEquals(if (dark) Color.rgb(238, 238, 238) else Color.rgb(44, 44, 44), activity.getColor(R.color.launch_ink))
+                    assertFalse(activity.getDrawable(R.drawable.launch_logo) is Animatable)
                     val bars = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
                     assertEquals(!dark, bars.isAppearanceLightStatusBars)
                     assertEquals(!dark, bars.isAppearanceLightNavigationBars)

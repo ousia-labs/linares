@@ -47,6 +47,8 @@ playwright-report/
 *.p12
 *.p8
 *.mobileprovision
+signing.properties
+keystore.properties
 .env
 .env.*
 !.env.example

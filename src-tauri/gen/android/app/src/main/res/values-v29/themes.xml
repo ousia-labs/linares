@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Linares.Base" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/launch_canvas</item>
+        <item name="android:windowLightStatusBar">@bool/launch_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/launch_light_system_bars</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

@@ -17,6 +17,7 @@
 		8A6348A7BCC5EFFD66D29770 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = B8C23DFC9A866991802475A8 /* LaunchScreen.storyboard */; };
 		A63EA03A6A4DDC5B52802EA8 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 3EB619B34244E2BF5911E917 /* assets */; };
 		B545E2718FA7D950752ECF98 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 728B7FD7B248B2B977BED674 /* libapp.a */; };
+		C4C0BEACFBA81820D442D878 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1F7F1A54C31ED779A0DDFEC6 /* PrivacyInfo.xcprivacy */; };
 		D78BCB594BA1F71EDD492F2E /* TestFixtures in Resources */ = {isa = PBXBuildFile; fileRef = 4BCD7EC9623FBC5AAAB58AC1 /* TestFixtures */; };
 		DA3C21DAA48AF65003297F8C /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF6E601AEDEB08C71FC41EEE /* ImageIO.framework */; };
 		E08552E70BA6C7FC08393E7A /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 062B83BE5B32F02F7CB02E1F /* WebKit.framework */; };
@@ -36,6 +37,7 @@
 
 /* Begin PBXFileReference section */
 		062B83BE5B32F02F7CB02E1F /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		1F7F1A54C31ED779A0DDFEC6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		218FA90D5E6D53823AB99C61 /* LinaresTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LinaresTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		25FB3258E656FC1C13736D1A /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		37035B353F544EFA92036E2B /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
@@ -90,6 +92,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0055F68F61A5ABDFF0C5E40B /* src-tauri */ = {
+			isa = PBXGroup;
+			children = (
+				1F7F1A54C31ED779A0DDFEC6 /* PrivacyInfo.xcprivacy */,
+			);
+			name = "src-tauri";
+			path = ../..;
+			sourceTree = "<group>";
+		};
 		2FD1F2608FE93650EFEDCFA2 /* explore */ = {
 			isa = PBXGroup;
 			children = (
@@ -172,6 +183,7 @@
 				391109A666F80E171DB7EE57 /* Externals */,
 				F001FBAF1AEDBD38580A42B4 /* Sources */,
 				66678C5347273552052E4CBD /* src */,
+				0055F68F61A5ABDFF0C5E40B /* src-tauri */,
 				576BD16C95C2D8940D7B08FD /* Tests */,
 				C6D338A450A2AC0AF6E594B7 /* Frameworks */,
 				74CC365E3AB11BB286D3FB4B /* Products */,
@@ -210,18 +222,18 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
-		"TEMP_8929405E-92F7-43FF-A56C-935A18F746D1" /* arm64 */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = arm64;
-			sourceTree = "<group>";
-		};
-		"TEMP_D35BB23C-14F1-4A00-81BB-01DB6006F1A3" /* x86_64 */ = {
+		"TEMP_777BC3AE-5399-441A-9D3B-173FBE6D51F0" /* x86_64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			path = x86_64;
+			sourceTree = "<group>";
+		};
+		"TEMP_A2941069-E9A8-4682-AF30-BA32140D5AEF" /* arm64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = arm64;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -275,6 +287,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					E0821F2350F1F2B0F5437436 = {
+						DevelopmentTeam = XUTMJDN8V6;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = B2F1E544F8900BF3E0E728F3 /* Build configuration list for PBXProject "explore" */;
@@ -304,6 +320,7 @@
 			files = (
 				447FA6C7339F44DC90EF92A9 /* Assets.xcassets in Resources */,
 				8A6348A7BCC5EFFD66D29770 /* LaunchScreen.storyboard in Resources */,
+				C4C0BEACFBA81820D442D878 /* PrivacyInfo.xcprivacy in Resources */,
 				A63EA03A6A4DDC5B52802EA8 /* assets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -455,6 +472,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = explore_iOS/explore_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
+				CODE_SIGN_STYLE = Automatic;
+				"CODE_SIGN_STYLE[sdk=iphoneos*]" = Manual;
+				DEVELOPMENT_TEAM = "XUTMJDN8V6";
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -470,6 +491,7 @@
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.robinsrimal.linares;
 				PRODUCT_NAME = "Linares";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Linares App Store";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
@@ -486,6 +508,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = explore_iOS/explore_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "XUTMJDN8V6";
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (

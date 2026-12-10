@@ -107,6 +107,9 @@ import ImageIO
     func testLaunchPaletteInBothDeviceAppearances() throws {
         let name = try unwrap(Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String)
         let screen = try unwrap(UIStoryboard(name: name, bundle: .main).instantiateInitialViewController())
+        let logo = try unwrap(screen.view.subviews.first)
+        XCTAssertEqual(logo.subviews.count, 3)
+        XCTAssertEqual(logo.subviews.last?.frame, CGRect(x: 21, y: 57.75, width: 31.5, height: 31.5))
         for style: UIUserInterfaceStyle in [.light, .dark] {
             screen.overrideUserInterfaceStyle = style
             let canvas: [CGFloat] = style == .dark ? [44, 44, 44] : [244, 244, 240]
