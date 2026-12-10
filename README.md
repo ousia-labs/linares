@@ -1,11 +1,7 @@
-<p align="center">
+<div align="center">
   <img src="src-tauri/icons/android/foreground.svg" alt="Linares logo" width="160">
-</p>
-
-<p align="center">
-  <strong>Linares</strong><br>
-  Meet your new chess coach.
-</p>
+  <h3>Meet your new chess coach.</h3>
+</div>
 
 Linares is a free chess analysis app for Android and iPhone. Photograph a board,
 explore moves with a chess engine, and ask questions about the position.
