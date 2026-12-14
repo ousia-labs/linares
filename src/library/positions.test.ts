@@ -3,7 +3,7 @@ import {matchesTags, recentTags, visibleTags} from "./positions";
 import {START} from "../board/board";
 import type {Thread} from "../api";
 
-const thread: Thread = {id: "one", fen: START, initialFen: START, tags: [], tagsUpdatedAt: 0, updatedAt: 0};
+const thread: Thread = {id: "one", fen: START, initialFen: START, playerSide: "white", tags: [], tagsUpdatedAt: 0, updatedAt: 0};
 
 describe("position library", () => {
   it("ranks tags by assignment, not conversation activity, and removes unused tags", () => {

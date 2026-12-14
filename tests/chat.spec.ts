@@ -1,4 +1,4 @@
-import { test, expect, start, openSetupBoard, position } from "./fixtures";
+import { test, expect, expectBoardCoordinates, start, openSetupBoard, position } from "./fixtures";
 import { mockNative } from "./mock-native";
 
 for (const [platform, appearance, width] of [["android", "light", 390], ["ios", "dark", 320]] as const) {
@@ -157,23 +157,14 @@ test("running answers stay attached when returning home and can still be stopped
 test("chat coordinates sit outside the centered board at phone and desktop sizes", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
-  await expect(page.locator(".mini-ranks, .mini-files")).toHaveCount(0);
+  await expect(page.locator(".board-ranks, .board-files")).toHaveCount(0);
   await position(page, "t1").click();
-  await expect(page.locator(".mini-ranks > span")).toHaveText(["8", "7", "6", "5", "4", "3", "2", "1"]);
-  await expect(page.locator(".mini-files > span")).toHaveText(["a", "b", "c", "d", "e", "f", "g", "h"]);
   for (const [width, height] of [[320, 844], [390, 844], [390, 480], [1440, 960]]) {
     await page.setViewportSize({width, height});
     const board = (await page.locator(".position-marker .board-thumbnail").boundingBox())!;
     expect(board.width).toBe(176);
     expect(board.x + board.width / 2).toBe(width / 2);
-    for (let index = 0; index < 8; index++) {
-      const rank = (await page.locator(".mini-ranks > span").nth(index).boundingBox())!;
-      const file = (await page.locator(".mini-files > span").nth(index).boundingBox())!;
-      expect(rank.x + rank.width).toBeLessThanOrEqual(board.x);
-      expect(rank.y + rank.height / 2).toBeCloseTo(board.y + (index + .5) * 22);
-      expect(file.y).toBeGreaterThanOrEqual(board.y + board.height);
-      expect(file.x + file.width / 2).toBeCloseTo(board.x + (index + .5) * 22);
-    }
+    await expectBoardCoordinates(page, board);
     await expect(page.getByLabel("Message", {exact: true})).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({path: `.local/screenshots/chat-coordinates-${width}-${height}.png`});

@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { ArrowUp, Square } from "lucide-react";
 import { call, errorText, type Message, type Thread } from "../api";
 import { BoardThumbnail } from "../library/BoardThumbnail";
+import { BoardCoordinates } from "../board/BoardCoordinates";
 import { MessageContent } from "./MessageContent";
 import { useTranslation } from "../i18n";
 import type { Variation } from "../board/variation";
@@ -37,9 +38,8 @@ export function Conversation({ active, messages, question, setQuestion, busy, ca
   return (
     <main className="chat-view">
       <button className="position-marker" onClick={onExplore} aria-label={t("Explore starting position")}>
-        <span className="mini-ranks" aria-hidden="true">{[8, 7, 6, 5, 4, 3, 2, 1].map(rank => <span key={rank}>{rank}</span>)}</span>
-        <BoardThumbnail fen={active.initialFen} id="analysis-position" />
-        <span className="mini-files" aria-hidden="true">{[..."abcdefgh"].map(file => <span key={file}>{file}</span>)}</span>
+        <BoardCoordinates orientation={active.playerSide} />
+        <BoardThumbnail fen={active.initialFen} orientation={active.playerSide} id="analysis-position" />
       </button>
       <div className="timeline" ref={discussion}>
         {messages.map(message => <article key={message.id} className={`message ${message.role}`}>

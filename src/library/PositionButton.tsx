@@ -48,6 +48,6 @@ export function PositionButton({thread, number, disabled, editable, onOpen, onEd
         edit();
       } else if (event.key === "Enter" || event.key === " ") held.current = false;
     }}>
-    <BoardThumbnail fen={thread.initialFen} id={`library-${thread.id}`} />
+    <BoardThumbnail fen={thread.initialFen} orientation={thread.playerSide} id={`library-${thread.id}`} />
   </button>;
 }

@@ -1,6 +1,39 @@
 import { test, expect, start, openSetupBoard, position, dragSheet } from "./fixtures";
 import { mockNative } from "./mock-native";
 
+test("side filters combine with custom tags and reopening keeps the board perspective", async ({page}) => {
+  await mockNative(page);
+  await page.goto("/");
+  await openSetupBoard(page);
+  await page.getByRole("button", {name: "Flip board"}).click();
+  await page.getByRole("button", {name: "Square e2", exact: true}).click();
+  await page.getByRole("button", {name: "Square e4", exact: true}).click();
+  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await page.getByRole("button", {name: "Back to positions"}).click();
+  const filters = page.getByRole("group", {name: "Filter by tags"});
+  await filters.getByRole("button", {name: "As Black"}).click();
+  await expect(page.locator(".position-row")).toHaveCount(1);
+  const position = page.locator(".position-open").first();
+  // e4 is the fourth file in the fourth row when Black is at the bottom.
+  await expect(position.locator(".board-thumbnail > span").nth(27).locator("svg")).toHaveCount(1);
+  await position.click({button: "right"});
+  await expect(page.locator(".position-preview .board-thumbnail > span").nth(27).locator("svg")).toHaveCount(1);
+  await page.getByRole("button", {name: "Add tag Tournament", exact: true}).click();
+  await page.getByRole("button", {name: "Close", exact: true}).click();
+  await filters.getByRole("button", {name: "Tournament", exact: true}).click();
+  await expect(page.locator(".position-row")).toHaveCount(1);
+  await filters.getByRole("button", {name: "As White"}).click();
+  await expect(page.locator(".position-row")).toHaveCount(2);
+  await filters.getByRole("button", {name: "As Black"}).click();
+  await page.screenshot({path: ".local/screenshots/black-side-library.png"});
+  await position.click();
+  await expect(page.locator(".board-ranks span")).toHaveText([..."12345678"]);
+  await expect(page.locator(".position-marker .board-thumbnail > span").nth(27).locator("svg")).toHaveCount(1);
+  await page.getByRole("button", {name: "Back to positions"}).click();
+  await page.getByRole("button", {name: "Clear tag filters"}).click();
+  await expect(page.locator(".position-row")).toHaveCount(5);
+});
+
 test("tags save immediately and closing needs no confirmation or extra save", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
@@ -137,7 +170,7 @@ test("explicit creation starts an independent untagged analysis", async ({page})
   const creates = calls.filter((call: any) => call.cmd === "create_thread");
   expect(creates).toHaveLength(4);
   expect(creates[1].args.tags).toEqual([]);
-  expect(creates[2].args).toEqual({fen: start, tags: []});
+  expect(creates[2].args).toEqual({fen: start, tags: [], playerSide: "white"});
   expect(calls.filter((call: any) => call.cmd === "continue_position")).toHaveLength(0);
   expect(calls.filter((call: any) => call.cmd === "send_message")).toHaveLength(2);
 });

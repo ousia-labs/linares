@@ -1,5 +1,37 @@
-import { test, expect, start, openSetupBoard, position, playMoves, setHints } from "./fixtures";
+import { test, expect, expectBoardCoordinates, start, openSetupBoard, position, playMoves, setHints } from "./fixtures";
 import { mockNative } from "./mock-native";
+
+test("the setup perspective follows a position through chat, exploration and a new variation", async ({page}) => {
+  await mockNative(page);
+  await page.goto("/");
+  await openSetupBoard(page);
+  await page.getByRole("button", {name: "Flip board"}).click();
+  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await expect(page.locator(".board-files span")).toHaveText([..."hgfedcba"]);
+  await expect(page.locator(".board-ranks span")).toHaveText([..."12345678"]);
+  await page.getByRole("button", {name: "Explore starting position"}).click();
+  const board = page.getByTestId("chessboard");
+  await expect(board).toHaveAttribute("data-fen", start);
+  await expect(board.locator("[data-square]").first()).toHaveAttribute("data-square", "h1");
+  await expect(page.locator(".evaluation-bar")).toHaveAttribute("data-orientation", "black");
+  await expect(page.locator(".evaluation-label")).toHaveAttribute("data-side", "top");
+  await setHints(page, true);
+  await expect(page.locator(".move-hint path")).toHaveAttribute("d", "M 15 8.4 L 15 25 L 22 25");
+  await page.screenshot({path: ".local/screenshots/black-side-analysis.png"});
+  await page.getByRole("button", {name: "Close board"}).click();
+  await page.evaluate(() => {(window as any).responseText = "[1. e4 e5](#variation=e2e4,e7e5)";});
+  await page.getByLabel("Message", {exact: true}).fill("My plan?");
+  await page.getByRole("button", {name: "Send message"}).click();
+  await page.getByRole("button", {name: "Explore variation: 1. e4 e5"}).click();
+  await page.getByRole("button", {name: "Next move"}).click();
+  await expect(board.locator("[data-square]").first()).toHaveAttribute("data-square", "h1");
+  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await expect(page.locator(".position-marker .board-files span")).toHaveText([..."hgfedcba"]);
+  const creates = await page.evaluate(() => (window as any).ipcCalls.filter((c: any) => c.cmd === "create_thread"));
+  expect(creates.map((c: any) => c.args.playerSide)).toEqual(["black", "black"]);
+  expect(creates[0].args.fen).toBe(start);
+  expect(creates[1].args.fen).toContain(" b ");
+});
 
 test("best move hints save immediately and match the study on both board colours", async ({page}) => {
   await mockNative(page);
@@ -269,7 +301,10 @@ test("evaluation retains the previous bar while updating, keeps White's perspect
     await page.setViewportSize({width, height: 844});
     const b = (await bar.boundingBox())!;
     const board = (await page.getByTestId("chessboard").boundingBox())!;
-    expect(b.x + b.width).toBeLessThan(board.x);
+    await expectBoardCoordinates(page, board);
+    await expect(page.getByTestId("chessboard").getByText(/^[1-8a-h]$/)).toHaveCount(0);
+    expect(b.x).toBeGreaterThan(board.x + board.width);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
     expect(Math.abs(b.height - board.height)).toBeLessThan(1);
     expect(Math.abs(b.y - board.y)).toBeLessThan(1);
   }
@@ -457,6 +492,8 @@ test("home-only creation and board setup work without tabs", async ({page}) => {
   await page.getByRole("button", {name: "Starting position", exact: true}).click();
   await page.getByRole("button", {name: "Flip board", exact: true}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
+  await expect(page.locator(".board-ranks, .board-files, .evaluation-bar")).toHaveCount(0);
+  await expect(page.getByTestId("chessboard").getByText(/^[1-8a-h]$/)).toHaveCount(16);
   await expect(page.getByLabel("Position FEN")).toHaveCount(0);
   await page.screenshot({path: ".local/screenshots/lucena-board.png"});
   expect(errors).toEqual([]);
@@ -569,6 +606,7 @@ test.describe("touch setup review", () => {
         await page.screenshot({path: `.local/screenshots/setup-palette-${appearance}-${width}.png`});
       }
       await page.setViewportSize({width: 390, height: 844});
+      await page.getByRole("button", {name: "Flip board"}).tap();
       await page.getByRole("button", {name: "Clear board", exact: true}).tap();
       await page.getByRole("button", {name: "Continue", exact: true}).tap();
       const review = page.getByRole("dialog", {name: "Review position"});
@@ -602,6 +640,7 @@ test.describe("touch setup review", () => {
       await startAnalysis.tap();
       const calls = await page.evaluate(() => (window as any).ipcCalls);
       expect(calls.filter((call: any) => call.cmd === "create_thread").map((call: any) => call.args.fen)).toEqual(["4k3/8/8/3pP3/8/8/8/4K3 b - - 0 1"]);
+      await expect(page.locator(".board-files span")).toHaveText([..."hgfedcba"]);
       expect(calls.some((call: any) => call.cmd === "send_message")).toBe(false);
     });
   }

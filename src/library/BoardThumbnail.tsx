@@ -1,8 +1,10 @@
 import { Chess } from "chess.js";
 import { defaultPieces } from "react-chessboard";
+import type { PlayerSide } from "../api";
 
-export function BoardThumbnail({ fen, id }: { fen: string; id: string }) {
+export function BoardThumbnail({ fen, id, orientation }: { fen: string; id: string; orientation: PlayerSide }) {
   const squares = new Chess(fen).board().flat();
+  if (orientation === "black") squares.reverse();
   return (
     <div className="board-thumbnail" data-board-id={id} aria-hidden="true">
       {squares.map((piece, index) => {

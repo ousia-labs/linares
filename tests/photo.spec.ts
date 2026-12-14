@@ -1,6 +1,37 @@
 import { test, expect, start, photoFixture, openPhoto } from "./fixtures";
 import { mockNative } from "./mock-native";
 
+for (const source of ["camera", "library"]) {
+  test(`${source} review keeps Black below without changing White's turn`, async ({page}) => {
+    await mockNative(page, true);
+    await page.addInitScript(() => {(window as any).testPlatform = "android";});
+    await page.goto("/");
+    if (source === "camera") {
+      await page.evaluate(fen => {
+        (window as any).recognitionSquares = [...fen.split(" ")[0].replaceAll("/", "").replaceAll("8", "........")].reverse();
+      }, start);
+      await page.getByTestId("camera-photo-input").setInputFiles(photoFixture);
+    } else {
+      await openPhoto(page);
+      const rotate = page.getByRole("button", {name: "Rotate position 90 degrees"});
+      await rotate.click();
+      await rotate.click();
+    }
+    const photo = page.getByTestId("photo-board");
+    await expect(photo.locator("[data-square]").first()).toHaveAttribute("data-square", "h1");
+    await expect(photo.locator('[data-square="e8"] [data-piece="bK"]')).toHaveCount(1);
+    await page.getByRole("button", {name: "Square a2", exact: true}).click();
+    await page.getByRole("button", {name: "Remove piece", exact: true}).click();
+    await page.getByRole("button", {name: "Undo correction"}).click();
+    await page.getByRole("button", {name: "White to move"}).click();
+    await page.getByLabel("Position and orientation are correct").check();
+    await page.getByRole("button", {name: "Start new analysis"}).click();
+    await expect(page.locator(".board-ranks span")).toHaveText([..."12345678"]);
+    const created = await page.evaluate(() => (window as any).ipcCalls.find((item: any) => item.cmd === "create_thread"));
+    expect(created.args).toEqual({fen: start.replace("KQkq", "-"), playerSide: "black", tags: []});
+  });
+}
+
 for (const [platform, appearance, width] of [["android", "light", 390], ["ios", "dark", 320]] as const) {
   test(`${platform} camera capture goes straight to the shared photo review`, async ({page}) => {
     await mockNative(page, true);

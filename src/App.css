@@ -117,10 +117,11 @@ input, select, textarea { accent-color: var(--ink); }
   margin: 8px auto 16px;
 }
 .position-marker .board-thumbnail { grid-column: 2; grid-row: 1; }
-.mini-ranks, .mini-files { display: grid; color: var(--muted); font-size: 10px; line-height: 1; }
-.mini-ranks { grid-column: 1; grid-row: 1; grid-template-rows: repeat(8, 1fr); }
-.mini-files { grid-column: 2; grid-row: 2; grid-template-columns: repeat(8, 1fr); }
-.mini-ranks > span, .mini-files > span { display: grid; place-items: center; }
+.board-ranks, .board-files { display: grid; color: var(--muted); font-size: 12px; line-height: 1; user-select: none; }
+.position-marker .board-ranks, .position-marker .board-files { font-size: 10px; }
+.board-ranks { grid-column: 1; grid-row: 1; grid-template-rows: repeat(8, 1fr); }
+.board-files { grid-column: 2; grid-row: 2; grid-template-columns: repeat(8, 1fr); }
+.board-ranks > span, .board-files > span { display: grid; place-items: center; }
 .board-thumbnail {
   width: 100%;
   aspect-ratio: 1;
@@ -304,7 +305,7 @@ dialog:focus { outline: none; }
 .choice-list > button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; text-align: left; font-size: 1rem; }
 .choice-list > button span { min-width: 0; overflow-wrap: anywhere; }
 .choice-empty { padding: 18px 4px; color: var(--muted); font-size: .882rem; }
-.board-content { flex: 1; overflow-y: auto; padding: 14px 15px calc(28px + env(safe-area-inset-bottom)); }
+.board-content { --evaluation-width: max(38px, 2.25rem); flex: 1; overflow-y: auto; padding: 14px 15px calc(28px + env(safe-area-inset-bottom)); }
 .tag-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
 .chosen-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .chosen-tag, .suggested-tag { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 100%; min-width: 44px; min-height: 44px; padding: 6px 9px; border: 1px solid transparent; border-radius: 6px; font-size: .882rem; text-align: left; }
@@ -355,15 +356,22 @@ dialog:focus { outline: none; }
 .photo-confirm { margin-top: 18px; font-size: .882rem; }
 .board-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
 .move-hint-toggle[aria-pressed="true"] { color: var(--ink); background: var(--surface-muted); }
-.move-hint-toggle { margin-left: auto; }
+.move-hint-toggle { margin-left: auto; margin-right: var(--evaluation-width); }
 .segmented { display: inline-flex; max-width: 100%; padding: 3px; background: var(--surface-muted); border-radius: 8px; }
 .segmented button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 6px; color: var(--muted); font-size: .882rem; overflow-wrap: anywhere; }
 .segmented button.active { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px #2525281a; }
 .tools { display: flex; }
 .tools .icon { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 50%; }
 .board-frame { position: relative; width: 100%; aspect-ratio: 1; box-shadow: 0 0 0 1px var(--board-frame); }
-.evaluated-board { display: grid; grid-template-columns: max(38px, 2.25rem) minmax(0, 1fr); gap: 8px; align-items: stretch; }
-.evaluation-bar { position: relative; overflow: hidden; background: #252525; border: 1px solid var(--line-strong); border-radius: 3px; }
+.evaluated-board {
+  display: grid;
+  /* Use 8px of padding on each side for the 16px rank column. */
+  margin-inline: -8px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-rows: auto 20px;
+}
+.evaluated-board .board-frame { grid-column: 2; grid-row: 1; }
+.evaluation-bar { grid-column: 3; grid-row: 1; width: var(--evaluation-width); margin-left: 8px; position: relative; overflow: hidden; background: #252525; border: 1px solid var(--line-strong); border-radius: 3px; }
 .evaluation-white { position: absolute; inset: auto 0 0; background: #eeeeee; transition: height 350ms ease-in-out; }
 .evaluation-bar[data-orientation="black"] .evaluation-white { inset: 0 0 auto; }
 .evaluation-bar[data-state="unknown"] { background: var(--surface-muted); }

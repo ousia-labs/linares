@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {placement, possibleCastling, possibleEnPassant, readRecognition, reviewedFen, rotatePosition, squareIndex, type Recognition} from "./recognition";
+import {photoBoard, placement, possibleCastling, possibleEnPassant, readRecognition, reviewedFen, rotatePhoto, rotatePosition, squareIndex, type Recognition} from "./recognition";
 
 const board = (pieces: Record<string, string>) => {
   const squares = Array<string>(64).fill(".");
@@ -8,6 +8,26 @@ const board = (pieces: Record<string, string>) => {
 };
 
 describe("photo recognition review", () => {
+  it("maps a Black-side image to the same squares and castling rights as a White-side image", () => {
+    const squares = board({e1: "K", a1: "R", e8: "k", h8: "r", a2: "P", d6: "?"});
+    const image = [...squares].reverse();
+    const black = photoBoard(image);
+    expect(black).toMatchObject({squares, orientation: "black"});
+    expect(possibleCastling(black.squares)).toEqual(["Q", "k"]);
+    expect(image).toEqual([...squares].reverse());
+    const white = rotatePhoto(rotatePhoto(black));
+    expect(white).toMatchObject({squares, orientation: "white"});
+    expect(rotatePhoto(rotatePhoto(white))).toEqual(black);
+  });
+
+  it("keeps the same chess squares across a half turn even with both kings on the same rank", () => {
+    const squares = board({b4: "K", g4: "k"});
+    const white = photoBoard(squares);
+    const black = rotatePhoto(rotatePhoto(white));
+    expect(black).toMatchObject({squares, orientation: "black"});
+    expect(rotatePhoto(rotatePhoto(black))).toEqual(white);
+  });
+
   it("accepts native JPEG previews and rejects remote or malformed preview URLs", () => {
     const prediction: Recognition = {squares: board({e1: "K", e8: "k"}), scores: [], placement: null, timeMs: 1};
     expect(readRecognition({...prediction, previewImage: "data:image/jpeg;base64,/9j/2Q=="}).previewImage).toBe("data:image/jpeg;base64,/9j/2Q==");

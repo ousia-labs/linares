@@ -1,4 +1,5 @@
 import {Chess, validateFen} from "chess.js";
+import type {PlayerSide} from "../api";
 
 export interface Recognition {
   squares: string[];
@@ -29,6 +30,43 @@ export function squareIndex(square: string): number {
 
 export function rotatePosition(squares: string[]): string[] {
   return squares.map((_, index) => squares[(7 - index % 8) * 8 + Math.floor(index / 8)]);
+}
+
+export interface PhotoBoard {
+  squares: string[];
+  orientation: PlayerSide;
+  clockwiseOrientation: PlayerSide;
+}
+
+// The detector returns image order. Pieces near the two edges carry more weight.
+function bottomSide(image: string[]): PlayerSide {
+  let balance = 0;
+  image.forEach((piece, index) => {
+    if (piece === "." || piece === "?") return;
+    const row = Math.floor(index / 8);
+    balance += (row - 3.5) * (piece === piece.toUpperCase() ? 1 : -1);
+  });
+  return balance < 0 ? "black" : "white";
+}
+
+// Infer each axis once. A half turn must preserve the chess position even
+// when the pieces are evenly distributed or have since been corrected.
+export function photoBoard(image: string[]): PhotoBoard {
+  const orientation = bottomSide(image);
+  return {
+    squares: orientation === "black" ? [...image].reverse() : image,
+    orientation,
+    clockwiseOrientation: bottomSide(rotatePosition(image)),
+  };
+}
+
+export function rotatePhoto({squares, orientation, clockwiseOrientation}: PhotoBoard): PhotoBoard {
+  const rotated = rotatePosition(squares);
+  return {
+    squares: orientation === clockwiseOrientation ? rotated : rotated.reverse(),
+    orientation: clockwiseOrientation,
+    clockwiseOrientation: orientation === "white" ? "black" : "white",
+  };
 }
 
 export function placement(squares: string[]): string {

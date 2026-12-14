@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { Analysis, Message, NativeCommands, PositionSnapshot, SavedVariation, Settings } from "../src/api";
+import type { Analysis, Message, NativeCommands, PositionSnapshot, SavedVariation, Settings, Thread } from "../src/api";
 import { start } from "./fixtures";
 
 export async function mockNative(page: Page, empty = false, initialFen = start, initialLanguage: Settings["outputLanguage"] = "en") {
@@ -11,11 +11,11 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
     const endgame = "8/8/4k3/8/8/4K3/P7/R6r w - - 0 1";
     const italian = "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 4";
     const study = "8/6k1/8/8/4K3/8/6P1/7R w - - 0 1";
-    let threads = empty ? [] : [
-      {id: "t1", fen: start, initialFen: start, tags: ["Geneva 2026", "Tournament"], tagsUpdatedAt: 60, updatedAt: Date.now()},
-      {id: "t2", fen: endgame, initialFen: endgame, tags: ["Endgame", "Club night"], tagsUpdatedAt: 50, updatedAt: Date.now() - 86400000},
-      {id: "t3", fen: italian, initialFen: italian, tags: ["Opening", "Tournament"], tagsUpdatedAt: 40, updatedAt: Date.now() - 172800000},
-      {id: "t4", fen: study, initialFen: study, tags: ["Study", "To revisit"], tagsUpdatedAt: 30, updatedAt: Date.now() - 259200000},
+    let threads: Thread[] = empty ? [] : [
+      {id: "t1", fen: start, initialFen: start, playerSide: "white", tags: ["Geneva 2026", "Tournament"], tagsUpdatedAt: 60, updatedAt: Date.now()},
+      {id: "t2", fen: endgame, initialFen: endgame, playerSide: "white", tags: ["Endgame", "Club night"], tagsUpdatedAt: 50, updatedAt: Date.now() - 86400000},
+      {id: "t3", fen: italian, initialFen: italian, playerSide: "white", tags: ["Opening", "Tournament"], tagsUpdatedAt: 40, updatedAt: Date.now() - 172800000},
+      {id: "t4", fen: study, initialFen: study, playerSide: "white", tags: ["Study", "To revisit"], tagsUpdatedAt: 30, updatedAt: Date.now() - 259200000},
     ];
     const messages: Record<string, Message[]> = Object.fromEntries(threads.map(thread => [thread.id, []]));
     const positions: Record<string, PositionSnapshot[]> = Object.fromEntries(threads.map(thread => [thread.id, []]));
@@ -94,7 +94,7 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
         },
       create_thread: async (args) => {
           if (w.failCreate) throw new Error("Could not save analysis");
-          const thread = {id: `new-${++next}`, fen: args.fen, initialFen: args.fen, tags: [...args.tags], tagsUpdatedAt: args.tags.length ? Date.now() : 0, updatedAt: Date.now()};
+          const thread = {id: `new-${++next}`, fen: args.fen, initialFen: args.fen, playerSide: args.playerSide, tags: [...args.tags], tagsUpdatedAt: args.tags.length ? Date.now() : 0, updatedAt: Date.now()};
           threads.unshift(thread);
           messages[thread.id] = [];
           positions[thread.id] = [];

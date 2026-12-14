@@ -1,12 +1,12 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Chess } from "chess.js";
 import { ChevronLeft, LoaderCircle, Settings as SettingsIcon } from "lucide-react";
-import { isNative, errorText, type Settings, type Thread } from "../api";
+import { isNative, errorText, type PlayerSide, type Settings, type Thread } from "../api";
 import type { Variation } from "./variation";
 import { useTranslation } from "../i18n";
 import { Dialog } from "../ui/Dialog";
 import { BoardEditor } from "./BoardEditor";
-import { PhotoPosition } from "./PhotoPosition";
+import { PhotoPosition, type ReviewedPhoto } from "./PhotoPosition";
 import { PositionQuestions } from "./PositionQuestions";
 
 export type BoardView = { thread: Thread | null; fen: string; imageFile?: File; variation?: Variation };
@@ -20,12 +20,13 @@ export function BoardFlow({ boardView, settings, settingsPending, analysisAvaila
   alert: ReactNode;
   onSettingsChange: (patch: Partial<Settings>) => Promise<void>;
   onOpenSettings: () => void;
-  onCreate: (fen: string, tags: string[]) => Promise<Thread>;
+  onCreate: (fen: string, playerSide: PlayerSide) => Promise<Thread>;
   onClose: () => void;
   onError: (error: string) => void;
 }) {
   const t = useTranslation();
   const [boardFen, setBoardFen] = useState(boardView.fen);
+  const [orientation, setOrientation] = useState<PlayerSide>(boardView.thread?.playerSide ?? "white");
   const [boardDraft, setBoardDraft] = useState(boardView.fen);
   const [boardEditing, setBoardEditing] = useState(!!boardView.imageFile);
   const [boardRequiresReview, setBoardRequiresReview] = useState(false);
@@ -35,9 +36,12 @@ export function BoardFlow({ boardView, settings, settingsPending, analysisAvaila
   const manualSetup = !boardView.thread && !boardView.imageFile;
   const needsReview = manualSetup && boardRequiresReview;
 
-  const photoReady = useCallback((position: string | null) => {
+  const photoReady = useCallback((position: ReviewedPhoto | null) => {
     setBoardEditing(position === null);
-    if (position) setBoardFen(position);
+    if (position) {
+      setBoardFen(position.fen);
+      setOrientation(position.orientation);
+    }
   }, []);
 
   const boardDraftChanged = useCallback((position: string, requiresReview: boolean) => {
@@ -54,7 +58,7 @@ export function BoardFlow({ boardView, settings, settingsPending, analysisAvaila
     setSaving(true);
     onError("");
     try {
-      await onCreate(confirmedPosition ?? boardFen, []);
+      await onCreate(confirmedPosition ?? boardFen, orientation);
       onClose();
     } catch (failure) {
       onError(errorText(failure));
@@ -74,6 +78,8 @@ export function BoardFlow({ boardView, settings, settingsPending, analysisAvaila
     <main className="board-content" inert={saving}>
       {boardView.imageFile ? <PhotoPosition file={boardView.imageFile} onReady={photoReady} /> : <BoardEditor
         fen={boardFen}
+        orientation={orientation}
+        onFlip={() => setOrientation(side => side === "white" ? "black" : "white")}
         onChange={setBoardFen}
         onEditing={setBoardEditing}
         onDraftChange={boardDraftChanged}

@@ -1,10 +1,10 @@
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {Chessboard, defaultPieces} from "react-chessboard";
 import {Eraser, LoaderCircle, RotateCw, RotateCcw, Undo2, X} from "lucide-react";
-import {call, errorText} from "../api";
+import {call, errorText, type PlayerSide} from "../api";
 import {NAMES, PIECES} from "./board";
 import {useTranslation} from "../i18n";
-import {readRecognition, rotatePosition, squareIndex, squareName, type Recognition} from "./recognition";
+import {photoBoard, readRecognition, rotatePhoto, squareIndex, squareName, type PhotoBoard, type Recognition} from "./recognition";
 import {PositionQuestions} from "./PositionQuestions";
 
 function readPhoto(file: File): Promise<string> {
@@ -16,7 +16,10 @@ function readPhoto(file: File): Promise<string> {
   });
 }
 
-export function PhotoPosition({file, onReady}: {file: File; onReady: (fen: string | null) => void}) {
+export type ReviewedPhoto = {fen: string; orientation: PlayerSide};
+type PhotoReady = (position: ReviewedPhoto | null) => void;
+
+export function PhotoPosition({file, onReady}: {file: File; onReady: PhotoReady}) {
   const t = useTranslation();
   const [result, setResult] = useState<Recognition | null>(null);
   const [error, setError] = useState("");
@@ -46,16 +49,20 @@ export function PhotoPosition({file, onReady}: {file: File; onReady: (fen: strin
   </>;
 }
 
-function PhotoReview({result, onReady}: {result: Recognition; onReady: (fen: string | null) => void}) {
+function PhotoReview({result, onReady}: {result: Recognition; onReady: PhotoReady}) {
   const t = useTranslation();
-  const [squares, setSquares] = useState(result.squares);
-  const [past, setPast] = useState<string[][]>([]);
+  const [board, setBoard] = useState(() => photoBoard(result.squares));
+  const {squares, orientation} = board;
+  const [past, setPast] = useState<PhotoBoard[]>([]);
+  const confirm = useCallback((fen: string | null) => {
+    onReady(fen ? {fen, orientation} : null);
+  }, [onReady, orientation]);
   const [selected, setSelected] = useState<number | null>(null);
   const unresolved = squares.includes("?");
   const position = Object.fromEntries(squares.flatMap((piece, index) => piece === "." || piece === "?" ? [] : [[squareName(index), {pieceType: `${piece === piece.toUpperCase() ? "w" : "b"}${piece.toUpperCase()}`}]]));
-  function change(next: string[], record = true) {
-    if (record) setPast(history => [...history, squares]);
-    setSquares(next);
+  function change(next: PhotoBoard, record = true) {
+    if (record) setPast(history => [...history, board]);
+    setBoard(next);
     setSelected(null);
     onReady(null);
   }
@@ -63,16 +70,16 @@ function PhotoReview({result, onReady}: {result: Recognition; onReady: (fen: str
     if (selected === null) return;
     const next = [...squares];
     next[selected] = piece;
-    change(next);
+    change({...board, squares: next});
   }
   return <div className="photo-review">
     <div className="board-toolbar">
       <button className="icon-button" title={t("Undo correction")} aria-label={t("Undo correction")} disabled={!past.length} onClick={() => {change(past[past.length - 1], false); setPast(history => history.slice(0, -1));}}><Undo2 size={20} /></button>
-      <button className="icon-button" title={t("Rotate position 90 degrees")} aria-label={t("Rotate position 90 degrees")} onClick={() => change(rotatePosition(squares))}><RotateCw size={20} /></button>
+      <button className="icon-button" title={t("Rotate position 90 degrees")} aria-label={t("Rotate position 90 degrees")} onClick={() => change(rotatePhoto(board))}><RotateCw size={20} /></button>
     </div>
     <div className="board-frame" data-testid="photo-board" aria-label={t("Review position")}>
       <Chessboard options={{
-        id: "photo-review-board", position, boardOrientation: "white", animationDurationInMs: 120,
+        id: "photo-review-board", position, boardOrientation: orientation, animationDurationInMs: 120,
         darkSquareStyle: {backgroundColor: "var(--board-dark)"}, lightSquareStyle: {backgroundColor: "var(--board-light)"},
         darkSquareNotationStyle: {color: "var(--board-coordinate-dark)", fontSize: "11px"}, lightSquareNotationStyle: {color: "var(--board-coordinate-light)", fontSize: "11px"},
         allowDrawingArrows: false, allowDragOffBoard: true,
@@ -82,7 +89,7 @@ function PhotoReview({result, onReady}: {result: Recognition; onReady: (fen: str
           const source = squareIndex(sourceSquare);
           if (targetSquare) next[squareIndex(targetSquare)] = squares[source];
           if (targetSquare !== sourceSquare) next[source] = ".";
-          change(next);
+          change({...board, squares: next});
           return true;
         },
         squareRenderer: ({square, children}) => <div className="square-hit" style={selected === squareIndex(square) ? {boxShadow: "inset 0 0 0 4px var(--board-mark)"} : undefined} role="button" tabIndex={0} aria-label={t(squares[squareIndex(square)] === "?" ? "Uncertain square {square}" : "Square {square}", {square})} onKeyDown={event => {if (event.key === "Enter" || event.key === " ") {event.preventDefault(); setSelected(squareIndex(square));}}}>{children}{squares[squareIndex(square)] === "?" && <span className="unknown-piece" aria-hidden="true">?</span>}</div>,
@@ -92,6 +99,6 @@ function PhotoReview({result, onReady}: {result: Recognition; onReady: (fen: str
       <div className="photo-piece-heading"><span>{squareName(selected)}</span><button className="icon-button small" aria-label={t("Close piece picker")} onClick={() => setSelected(null)}><X size={17} /></button></div>
       <div className="palette">{PIECES.map(piece => <button key={piece} aria-label={t(`${piece[0] === "w" ? "White" : "Black"} ${NAMES[piece[1]]}`)} title={t(`${piece[0] === "w" ? "White" : "Black"} ${NAMES[piece[1]]}`)} onClick={() => put(piece[0] === "w" ? piece[1] : piece[1].toLowerCase())}>{defaultPieces[piece]()}</button>)}<button className="palette-eraser" aria-label={t(squares[selected] === "?" ? "Mark square empty" : "Remove piece")} title={t(squares[selected] === "?" ? "Mark square empty" : "Remove piece")} onClick={() => put(".")}><Eraser size={20} /></button></div>
     </div>}
-    {unresolved ? <p className="photo-uncertainty" role="status">{t("Tap each ? to choose a piece or mark the square empty.")}</p> : <PositionQuestions key={squares.join("")} squares={squares} onReady={onReady} />}
+    {unresolved ? <p className="photo-uncertainty" role="status">{t("Tap each ? to choose a piece or mark the square empty.")}</p> : <PositionQuestions key={orientation + squares.join("")} squares={squares} onReady={confirm} />}
   </div>;
 }

@@ -17,16 +17,19 @@ import {
   Check,
 } from "lucide-react";
 import { EMPTY, START, PIECES, NAMES, place, validFen } from "./board";
-import { errorText } from "../api";
+import { errorText, type PlayerSide } from "../api";
 import { SavedVariations, useSavedVariations } from "./SavedVariations";
 import { type Variation } from "./variation";
 import { useTranslation } from "../i18n";
 import { BestMoveHint, EvaluationBar, useBoardAnalysis } from "./BoardAnalysis";
+import { BoardCoordinates } from "./BoardCoordinates";
 
 type BoardPosition = { fen: string; requiresReview: boolean; label?: string; uci?: string };
 
 interface Props {
   fen: string;
+  orientation: PlayerSide;
+  onFlip: () => void;
   onChange: (fen: string) => void;
   onEditing: (editing: boolean) => void;
   onDraftChange?: (fen: string, requiresReview: boolean) => void;
@@ -38,9 +41,8 @@ interface Props {
   onToggleBestMove?: () => void;
 }
 
-export function BoardEditor({ fen, onChange, onEditing, onDraftChange, variation, threadId, allowSetup = true, showBestMove = false, bestMoveAvailable = false, onToggleBestMove }: Props) {
+export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onDraftChange, variation, threadId, allowSetup = true, showBestMove = false, bestMoveAvailable = false, onToggleBestMove }: Props) {
   const t = useTranslation();
-  const [orientation, setOrientation] = useState<"white" | "black">("white");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<BoardPosition>({fen, requiresReview: false});
   const [brush, setBrush] = useState<string | null>("wP");
@@ -226,9 +228,7 @@ export function BoardEditor({ fen, onChange, onEditing, onDraftChange, variation
             className="icon"
             title={t("Flip board")}
             aria-label={t("Flip board")}
-            onClick={() =>
-              setOrientation((o) => (o === "white" ? "black" : "white"))
-            }
+            onClick={onFlip}
           >
             <ArrowDownUp size={17} />
           </button>
@@ -254,7 +254,7 @@ export function BoardEditor({ fen, onChange, onEditing, onDraftChange, variation
         </button>}
       </div>}
       <div className={!allowSetup ? "evaluated-board" : undefined}>
-      {!allowSetup && <EvaluationBar analysis={analysis} orientation={orientation} />}
+      {!allowSetup && <BoardCoordinates orientation={orientation} />}
       <div
         className="board-frame"
         data-testid="chessboard"
@@ -266,6 +266,7 @@ export function BoardEditor({ fen, onChange, onEditing, onDraftChange, variation
             id: "position-board",
             position: shown,
             boardOrientation: orientation,
+            showNotation: allowSetup,
             darkSquareStyle: { backgroundColor: "var(--board-dark)" },
             lightSquareStyle: { backgroundColor: "var(--board-light)" },
             darkSquareNotationStyle: { color: "var(--board-coordinate-dark)", fontSize: "11px" },
@@ -339,6 +340,7 @@ export function BoardEditor({ fen, onChange, onEditing, onDraftChange, variation
           </div>
         )}
       </div>
+      {!allowSetup && <EvaluationBar analysis={analysis} orientation={orientation} />}
       </div>
       {!editing && line.length > 1 && <nav className="variation-controls" aria-label={t("Variation moves")}>
         <div className="variation-navigation">

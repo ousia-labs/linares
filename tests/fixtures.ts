@@ -28,6 +28,22 @@ export function position(page: Page, id: string) {
   return page.locator(`.position-open:has([data-board-id="library-${id}"])`);
 }
 
+export async function expectBoardCoordinates(page: Page, board: {x: number; y: number; width: number; height: number}) {
+  const ranks = page.locator(".board-ranks > span");
+  const files = page.locator(".board-files > span");
+  await expect(ranks).toHaveText([..."87654321"]);
+  await expect(files).toHaveText([..."abcdefgh"]);
+  for (let index = 0; index < 8; index++) {
+    const rank = (await ranks.nth(index).boundingBox())!;
+    const file = (await files.nth(index).boundingBox())!;
+    expect(rank.x).toBeGreaterThanOrEqual(0);
+    expect(rank.x + rank.width).toBeLessThanOrEqual(board.x);
+    expect(file.y).toBeGreaterThanOrEqual(board.y + board.height);
+    expect(Math.abs(rank.y + rank.height / 2 - (board.y + (index + .5) * board.height / 8))).toBeLessThan(.5);
+    expect(Math.abs(file.x + file.width / 2 - (board.x + (index + .5) * board.width / 8))).toBeLessThan(.5);
+  }
+}
+
 export async function playMoves(page: Page, moves: string[]) {
   for (const move of moves) {
     await page.getByRole("button", {name: `Square ${move.slice(0, 2)}`, exact: true}).click();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Camera, ChevronLeft, Grid3X3, Image as ImageIcon, Minus, Plus, Settings as SettingsIcon, Trash2, X } from "lucide-react";
-import { call, isNative, errorText, type Thread } from "./api";
+import { call, isNative, errorText, type PlayerSide, type Thread } from "./api";
 import { EMPTY, START } from "./board/board";
 import { BoardFlow, type BoardView } from "./board/BoardFlow";
 import { Conversation } from "./chat/Conversation";
@@ -36,6 +36,7 @@ function App() {
   const [editThread, setEditThread] = useState<Thread | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [sideFilter, setSideFilter] = useState<PlayerSide | null>(null);
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
@@ -82,10 +83,10 @@ function App() {
     if (await conversation.select(id)) setScreen("analysis");
   }
 
-  async function createPosition(position: string, tags: string[]) {
-    const thread = await call("create_thread", { fen: position, tags });
+  async function createPosition(position: string, playerSide: PlayerSide) {
+    const thread = await call("create_thread", { fen: position, tags: [], playerSide });
     setThreads((current) => [thread, ...current]);
-    setSelectedTags([]);
+    clearFilters();
     previewScroll.current = null;
     applyDetail({thread, messages: [], positions: []});
     setQuestion("");
@@ -111,10 +112,18 @@ function App() {
 
   const tags = useMemo(() => recentTags(threads), [threads]);
   const shownTags = visibleTags(tags, selectedTags, tagsExpanded);
+  const bothSides = threads.some(thread => thread.playerSide !== threads[0].playerSide);
+  const filtering = !!selectedTags.length || sideFilter !== null;
+
+  function clearFilters() {
+    setSelectedTags([]);
+    setSideFilter(null);
+  }
 
   useEffect(() => {
     setSelectedTags((current) => current.filter((tag) => tags.includes(tag)));
-  }, [tags]);
+    if (!bothSides) setSideFilter(null);
+  }, [tags, bothSides]);
 
   function openBoard(thread: Thread | null, position: string, imageFile?: File, variation?: Variation) {
     setError("");
@@ -147,7 +156,8 @@ function App() {
     openBoard(null, EMPTY, file);
   }
 
-  const filteredThreads = threads.filter((thread) => matchesTags(thread, selectedTags));
+  const filteredThreads = threads.filter(thread =>
+    (!sideFilter || thread.playerSide === sideFilter) && matchesTags(thread, selectedTags));
   const canSend = isNative && analysisAvailable && auth.sharing && !!settings.model && !!active && !loading;
   const mobile = isNative && (platform === "android" || platform === "ios");
   const alert = error && <div className="error-banner" role="alert"><span>{t(error)}</span><button className="icon-button small" aria-label={t("Dismiss error")} onClick={() => setError("")}><X size={15} /></button></div>;
@@ -188,19 +198,24 @@ function App() {
       ) : (
         <>
         <section className="library-heading" aria-label={t("Position filters")}>
-          {!!tags.length && <div className="tag-controls">
+          {(bothSides || !!tags.length) && <div className="tag-controls">
             {tags.length > 5 && <button className="icon-button tag-expand" aria-label={t(tagsExpanded ? "Show fewer tags" : "Show all tags")} title={t(tagsExpanded ? "Show fewer tags" : "Show all tags")} aria-expanded={tagsExpanded} aria-controls="tag-filters" onClick={() => setTagsExpanded((value) => !value)}>{tagsExpanded ? <Minus size={18} /> : <Plus size={18} />}</button>}
             <div className={`tag-filters ${tagsExpanded ? "expanded" : ""}`} id="tag-filters" role="group" aria-label={t("Filter by tags")}>
+              {bothSides && (["white", "black"] as const).map(side =>
+                <button key={side} className="tag-filter" aria-pressed={sideFilter === side}
+                  onClick={() => setSideFilter(current => current === side ? null : side)}>
+                  {side === "white" ? t("As White") : t("As Black")}
+                </button>)}
               {shownTags.map((tag) => <button key={tag} className="tag-filter" aria-pressed={selectedTags.includes(tag)} onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}>{tag}</button>)}
             </div>
             <div className="tag-actions">
-              {!!selectedTags.length && <button className="icon-button small" aria-label={t("Clear tag filters")} title={t("Clear tag filters")} onClick={() => setSelectedTags([])}><X size={16} /></button>}
+              {filtering && <button className="icon-button small" aria-label={t("Clear tag filters")} title={t("Clear tag filters")} onClick={clearFilters}><X size={16} /></button>}
             </div>
           </div>}
         </section>
         <main className="positions-view" aria-busy={loading || opening}>
           <div className="positions-list">
-            {!filteredThreads.length && <div className="empty-state compact"><h2>{t(loading ? "Opening" : selectedTags.length ? "No matching positions" : "No positions yet")}</h2>{!!selectedTags.length && <button className="plain-button" onClick={() => setSelectedTags([])}>{t("Clear filters")}</button>}</div>}
+            {!filteredThreads.length && <div className="empty-state compact"><h2>{t(loading ? "Opening" : filtering ? "No matching positions" : "No positions yet")}</h2>{filtering && <button className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}</div>}
             {filteredThreads.map((thread, index) => (
               <article className="position-row" key={thread.id}>
                 <PositionButton thread={thread} number={index + 1}
@@ -232,7 +247,7 @@ function App() {
       {editThread && (
         <Dialog title={deleteConfirm ? "Delete position" : "Position"} hideTitle className="position-dialog" dismissible={!saving} onClose={() => setEditThread(null)}>
           {alert}
-          <div className="position-preview"><BoardThumbnail fen={editThread.initialFen} id="editing-position" /></div>
+          <div className="position-preview"><BoardThumbnail fen={editThread.initialFen} orientation={editThread.playerSide} id="editing-position" /></div>
           <div hidden={deleteConfirm}>
             <TagPicker value={editThread.tags} options={tags} disabled={saving} onChange={async (next) => {
               setSaving(true);

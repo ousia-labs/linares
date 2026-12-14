@@ -1,6 +1,6 @@
 use crate::{
     AppState, auth, chess, engine,
-    store::{self, OutputLanguage, Result, TurnUsage},
+    store::{self, OutputLanguage, PlayerSide, Result, TurnUsage},
 };
 use eventsource_stream::Eventsource;
 use futures_util::StreamExt;
@@ -11,9 +11,13 @@ use tokio_util::sync::CancellationToken;
 
 const INSTRUCTIONS: &str = include_str!("instructions.txt");
 
-fn instructions(language: OutputLanguage) -> String {
+fn instructions(language: OutputLanguage, side: PlayerSide) -> String {
+    let player = match side {
+        PlayerSide::White => "White",
+        PlayerSide::Black => "Black",
+    };
     format!(
-        "{INSTRUCTIONS}\n\nOutput language: {name} ({code}). Write all user-facing model text in {name}, including intermediate remarks, headings, summaries, explanations and follow-up questions. Use this language regardless of the language of the user's message or earlier conversation. Do not translate FEN, UCI, standard algebraic notation, square coordinates, tool names or JSON keys.\n",
+        "{INSTRUCTIONS}\n\nThe user plays {player}. Interpret 'my pieces' and 'my opponent' from this perspective. The FEN determines whose turn it is.\n\nOutput language: {name} ({code}). Write all user-facing model text in {name}, including intermediate remarks, headings, summaries, explanations and follow-up questions. Use this language regardless of the language of the user's message or earlier conversation. Do not translate FEN, UCI, standard algebraic notation, square coordinates, tool names or JSON keys.\n",
         name = language.name(),
         code = language.code()
     )
@@ -256,7 +260,7 @@ pub async fn run(
         return Err("Enter a question of at most 20,000 characters.".into());
     }
     chess::position(fen, &[])?;
-    let (mut history, model, language) = {
+    let ((mut history, side), model, language) = {
         let db = state.db()?;
         (
             db.history(thread)?,
@@ -266,7 +270,7 @@ pub async fn run(
             db.output_language()?,
         )
     };
-    let instructions = instructions(language);
+    let instructions = instructions(language, side);
     if serde_json::to_vec(&history)
         .map_err(|e| e.to_string())?
         .len()
@@ -350,7 +354,8 @@ mod tests {
             json!({"role":"assistant","content":"The knight attacks the queen."}),
             json!({"role":"user","content":"Are you sure?"}),
         ];
-        let prompt = instructions(OutputLanguage::En);
+        let prompt = instructions(OutputLanguage::En, PlayerSide::Black);
+        assert!(prompt.contains("The user plays Black."));
         let body = request_body(&input, "test-model", &prompt, true, false);
         assert_eq!(body["tool_choice"], "required");
         assert_eq!(body["input"], json!(input));
@@ -421,7 +426,8 @@ mod tests {
     fn output_language_applies_to_all_model_text_without_translating_protocol() {
         for language in [OutputLanguage::En, OutputLanguage::Es, OutputLanguage::Ca,
             OutputLanguage::De, OutputLanguage::Fr, OutputLanguage::It, OutputLanguage::Pt] {
-            let prompt = instructions(language);
+            let prompt = instructions(language, PlayerSide::White);
+            assert!(prompt.contains("The user plays White."));
             assert!(prompt.starts_with(INSTRUCTIONS));
             assert!(prompt.contains(&format!(
                 "Output language: {} ({}).",

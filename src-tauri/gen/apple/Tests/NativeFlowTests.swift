@@ -161,12 +161,13 @@ import ImageIO
         let reactSplashCount = try await js("return document.querySelectorAll('.launch-splash').length") as? Int
         XCTAssertEqual(reactSplashCount, 0)
         XCTAssertFalse(web.subviews.contains { $0.accessibilityIdentifier == "launch-splash" })
-        let thread = try unwrap(try await invoke("create_thread", ["fen": start, "tags": ["iOS native test"]]) as? [String: Any])
+        let thread = try unwrap(try await invoke("create_thread", ["fen": start, "tags": ["iOS native test"], "playerSide": "black"]) as? [String: Any])
         let id = try unwrap(thread["id"] as? String)
         do {
             let line = try unwrap(try await invoke("save_variation", ["threadId": id, "fen": start, "moves": ["e2e4", "e7e5"]]) as? [String: Any])
             _ = try await invoke("update_thread", ["id": id, "tags": ["native persistence"]])
             let detail = try unwrap(try await invoke("get_thread", ["id": id]) as? [String: Any])
+            XCTAssertEqual((detail["thread"] as? [String: Any])?["playerSide"] as? String, "black")
             XCTAssertEqual((detail["messages"] as? [Any])?.count, 0)
             XCTAssertEqual((detail["thread"] as? [String: Any])?["initialFen"] as? String, start)
             let lines = try unwrap(try await invoke("list_variations", ["threadId": id]) as? [[String: Any]])
