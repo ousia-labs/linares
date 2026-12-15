@@ -146,7 +146,7 @@ test("five recent tags expand in place, combine with AND and stay selected on co
   await page.screenshot({path: ".local/screenshots/lucena-home.png"});
 });
 
-test("explicit creation starts an independent analysis with only its default colour tag", async ({page}) => {
+test("creation stays in Positions and starts an independent analysis with only its default colour tag", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
   await page.getByRole("group", {name: "Filter by tags"}).getByRole("button", {name: "Geneva 2026", exact: true}).click();
@@ -172,8 +172,14 @@ test("explicit creation starts an independent analysis with only its default col
   await page.getByRole("button", {name: "Square e2", exact: true}).click();
   await page.getByRole("button", {name: "Square e4", exact: true}).click();
   await expect(page.getByRole("button", {name: "Tags", exact: true})).toHaveCount(0);
+  await expect(page.getByRole("button", {name: "Start new analysis", exact: true})).toHaveCount(0);
+  await page.getByRole("button", {name: "Close board"}).click();
+  await page.getByRole("button", {name: "Back to positions"}).click();
+  await openSetupBoard(page);
+  await page.getByRole("button", {name: "Square e2", exact: true}).click();
+  await page.getByRole("button", {name: "Square e4", exact: true}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
   await page.evaluate(() => {(window as any).failCreate = true;});
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
   await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.getByRole("alert")).toContainText("Could not save analysis");
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", /4P3/);
@@ -201,7 +207,10 @@ test("explicit creation starts an independent analysis with only its default col
   await page.getByRole("button", {name: "Explore starting position"}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await expect(page.getByRole("button", {name: "Tags", exact: true})).toHaveCount(0);
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Close board"}).click();
+  await page.getByRole("button", {name: "Back to positions"}).click();
+  await openSetupBoard(page);
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
   await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".message")).toHaveCount(0);
   await page.getByRole("button", {name: "Back to positions"}).click();

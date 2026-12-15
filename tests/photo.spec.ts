@@ -89,6 +89,55 @@ test("cancelled camera capture leaves the sheet open and the library picker rema
   await expect(page.getByTestId("photo-board")).toBeVisible();
 });
 
+test("iOS Photo library bypasses the file menu and recovers from cancellation and import errors", async ({page}) => {
+  await mockNative(page, true);
+  await page.addInitScript(() => {(window as any).testPlatform = "ios";});
+  let fileMenus = 0;
+  page.on("filechooser", () => {fileMenus++;});
+  await page.goto("/");
+  await page.getByRole("button", {name: "New position"}).click();
+  const sheet = page.getByRole("dialog", {name: "New position"});
+  const library = sheet.getByRole("button", {name: "Photo library"});
+  await expect(page.getByTestId("library-photo-input")).toHaveCount(0);
+  await library.click();
+  await expect(library).toBeEnabled();
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).ipcCalls.filter((c: any) => c.cmd === "pick_library_photo"))).toHaveLength(1);
+
+  await page.evaluate(() => {(window as any).libraryError = "Choose an image smaller than 20 MB.";});
+  await library.click();
+  await expect(sheet.getByRole("alert")).toHaveText("Choose an image smaller than 20 MB.");
+  expect(await page.evaluate(() => (window as any).ipcCalls.some((c: any) => c.cmd === "recognize_position"))).toBe(false);
+
+  const bytes = photoFixture.buffer.toString("base64");
+  await page.evaluate(image => {
+    (window as any).libraryError = null;
+    (window as any).libraryPhoto = "data:image/png;base64," + image;
+  }, bytes);
+  await library.click();
+  await expect(page.getByTestId("photo-board")).toBeVisible();
+  expect(fileMenus).toBe(0);
+  expect(await page.evaluate(() => (window as any).ipcCalls.filter((c: any) => c.cmd === "recognize_position").map((c: any) => c.args.image))).toEqual([bytes]);
+});
+
+test("closing the iOS source sheet ignores a late photo download", async ({page}) => {
+  await mockNative(page, true);
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.testPlatform = "ios";
+    w.libraryPhoto = new Promise(resolve => {w.finishPhoto = resolve;});
+  });
+  await page.goto("/");
+  await page.getByRole("button", {name: "New position"}).click();
+  await page.getByRole("button", {name: "Photo library"}).click();
+  await expect(page.getByRole("button", {name: "Take photo"})).toBeDisabled();
+  await page.getByRole("button", {name: "Close", exact: true}).click();
+  await page.getByRole("button", {name: "New position"}).click();
+  await page.evaluate(() => (window as any).finishPhoto("data:image/jpeg;base64,AA=="));
+  await expect(page.getByRole("button", {name: "Photo library"})).toBeEnabled();
+  expect(await page.evaluate(() => (window as any).ipcCalls.some((c: any) => c.cmd === "recognize_position"))).toBe(false);
+});
+
 test("oversized camera photos show an error in the creation sheet without starting recognition", async ({page}) => {
   await mockNative(page, true);
   await page.addInitScript(() => {(window as any).testPlatform = "android";});
@@ -263,8 +312,7 @@ for (const [name, mimeType] of [["board.HEIC", ""], ["board.heif", "application/
     });
     await page.goto("/");
     await page.getByRole("button", {name: "New position", exact: true}).click();
-    await expect(page.getByTestId("library-photo-input")).toHaveAttribute("accept", "image/*,.heic,.heif");
-    await page.getByTestId("library-photo-input").setInputFiles({name, mimeType, buffer: Buffer.from("mock HEIC bytes")});
+    await page.getByTestId("camera-photo-input").setInputFiles({name, mimeType, buffer: Buffer.from("mock HEIC bytes")});
     await expect(page.getByTestId("photo-board")).toBeVisible();
     await page.getByRole("button", {name: "Show photo", exact: true}).click();
     const preview = page.getByRole("img", {name: "Imported chess position"});

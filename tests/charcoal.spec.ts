@@ -1,4 +1,4 @@
-import {test, expect, openPhoto, openSetupBoard, start} from "./fixtures";
+import {test, expect, openPhoto, openSetupBoard, position, start} from "./fixtures";
 import {mockNative} from "./mock-native";
 
 test("save, rename, and reopen a title without losing a chat draft or changing tag recency", async ({page}) => {
@@ -36,6 +36,38 @@ test("save, rename, and reopen a title without losing a chat draft or changing t
   await expect(page.locator(".screen-title")).toHaveText("A better title");
   const updates = await page.evaluate(() => (window as any).ipcCalls.filter((item: any) => item.cmd === "update_thread"));
   expect(updates.at(-1).args).toEqual({id, title: "A better title"});
+});
+
+test("the chat title and analysis pencil edit the same saved position, even with a long title", async ({page}) => {
+  await mockNative(page);
+  await page.setViewportSize({width: 320, height: 700});
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", {name, exact: true}).click();
+  await position(page, "t1").click();
+  await page.getByLabel("Message", {exact: true}).fill("My draft");
+  await page.locator(".position-heading span").click();
+  const title = "A very long name for a favourite opening in my repertoire";
+  await page.getByLabel("Position title").fill(title);
+  await click("Close");
+  await expect(page.getByRole("heading", {name: title})).toBeVisible();
+  await expect(page.getByLabel("Message", {exact: true})).toHaveValue("My draft");
+  await click("Explore starting position");
+  await page.locator(".position-heading .sketch-pencil").click();
+  await expect(page.getByLabel("Position title")).toHaveValue(title);
+  await click("Remove tag Tournament");
+  await page.getByLabel("Position title").fill("Club game");
+  await click("Close");
+  await expect(page.getByRole("heading", {name: "Club game"})).toBeVisible();
+  await page.screenshot({path: ".local/screenshots/analysis-pencil.png"});
+  await click("Edit position");
+  await expect(page.getByLabel("Position title")).toHaveValue("Club game");
+  await expect(page.locator(".chosen-tag span")).toHaveText(["White", "Geneva 2026"]);
+  await click("Delete position");
+  await click("Delete position");
+  await expect(page.getByRole("heading", {name: "Positions"})).toBeVisible();
+  await expect(page.getByTestId("chessboard")).toHaveCount(0);
+  await expect(position(page, "t1")).toHaveCount(0);
+  await expect(page.locator(".position-row")).toHaveCount(3);
 });
 
 test("incomplete placement stays separate from play, and clear, reset and turn can be undone", async ({page}) => {

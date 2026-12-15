@@ -1,6 +1,14 @@
 import XCTest
 import WebKit
 import ImageIO
+import PhotosUI
+
+// PHPickerResult has no public initializer. Supply the item provider to
+// the Objective-C delegate without reading anyone's photo library.
+private final class LibrarySelection: NSObject {
+    @objc let itemProvider: NSItemProvider
+    init(_ provider: NSItemProvider) { itemProvider = provider }
+}
 
 @MainActor final class NativeFlowTests: XCTestCase {
     private let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
@@ -58,6 +66,39 @@ import ImageIO
             """, ["name": name])
     }
 
+    private func pickLibraryPhoto(_ provider: NSItemProvider?) async throws {
+        let host = try unwrap(web.window?.rootViewController)
+        try await click("Photo library")
+        for _ in 0..<100 {
+            if let picker = host.presentedViewController as? PHPickerViewController,
+               picker.viewIfLoaded?.window != nil, picker.transitionCoordinator == nil {
+                // PhotosUI's Swift overlay expects a Swift-created picker.
+                // Read the configuration and delegate through their ObjC properties.
+                XCTAssertEqual(picker.value(forKeyPath: "configuration.selectionLimit") as? Int, 1)
+                let delegate = try unwrap(picker.value(forKey: "delegate") as? NSObject)
+                let results = provider.map { [LibrarySelection($0)] } ?? []
+                _ = delegate.perform(NSSelectorFromString("picker:didFinishPicking:"), with: picker, with: results)
+                return
+            }
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTFail("Photo library did not present PHPickerViewController directly")
+    }
+
+    func testPhotoLibraryOpensDirectlyAndCanRetryAfterCancellation() async throws {
+        try await click("New position")
+        try await pickLibraryPhoto(nil)
+        try await waitFor("!!document.querySelector('.new-position-actions[aria-busy=false]') && !document.querySelector('[role=alert]')")
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96)).pngData { context in
+            UIColor.brown.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 96, height: 96))
+        }
+        let provider = NSItemProvider(item: image as NSData, typeIdentifier: "public.png")
+        try await pickLibraryPhoto(provider)
+        try await waitFor("!!document.querySelector('[data-testid=photo-board]') && !!document.querySelector('.compare-photo img[src^=\"data:image/png;base64,\"]')?.naturalWidth")
+        try await click("Close board")
+    }
+
     func testVisibleSetupExplorationAndSavedVariation() async throws {
         let before = try unwrap(try await invoke("bootstrap") as? [String: Any])
         let previous = Set((before["threads"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String })
@@ -81,7 +122,16 @@ import ImageIO
             try await waitFor("[...document.querySelectorAll('.variation-moves button')].some(el => el.textContent === '1... e5' && !el.disabled)")
             try await click("Save variation")
             try await waitFor("!!document.querySelector('[aria-label=\"Variation saved\"]:disabled')")
+            try await click("Edit position")
+            _ = try await js("""
+                const input = document.querySelector('[aria-label="Position title"]');
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "Opening");
+                input.dispatchEvent(new Event("input", {bubbles: true}));
+                """)
+            try await click("Close")
+            try await waitFor("document.querySelector('.screen-title')?.textContent === 'Opening' && document.querySelector('.variation-moves [aria-current=step]')?.textContent === '1... e5'")
             try await click("Close board")
+            try await waitFor("document.querySelector('.screen-title')?.textContent === 'Opening'")
             _ = try await js("window.nativeTestBeforeReload = true")
             web.reload()
             try await waitFor("!window.nativeTestBeforeReload && !!document.querySelector('.position-open') && !document.querySelector('.ios-app[inert]')")
@@ -95,6 +145,7 @@ import ImageIO
             XCTAssertEqual(board, "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
             let detail = try unwrap(try await invoke("get_thread", ["id": id]) as? [String: Any])
             XCTAssertEqual((detail["messages"] as? [Any])?.count, 0)
+            XCTAssertEqual((detail["thread"] as? [String: Any])?["title"] as? String, "Opening")
             XCTAssertEqual((detail["thread"] as? [String: Any])?["tags"] as? [String], ["White"])
             XCTAssertEqual((detail["thread"] as? [String: Any])?["initialFen"] as? String, start)
             try await click("Close board")
@@ -267,7 +318,7 @@ import ImageIO
             _ = try await js("""
                 const file = new File([Uint8Array.from(atob(image), ch => ch.charCodeAt(0))], name, {type:mimeType});
                 const transfer = new DataTransfer(); transfer.items.add(file);
-                const input = document.querySelector('[data-testid="library-photo-input"]');
+                const input = document.querySelector('[data-testid="camera-photo-input"]');
                 input.files = transfer.files; input.dispatchEvent(new Event('change', {bubbles:true}));
                 """, ["image": data.base64EncodedString(), "name": name, "mimeType": mimeType])
             try await waitFor("!!document.querySelector('[data-testid=\"photo-board\"]')")

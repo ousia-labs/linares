@@ -103,6 +103,14 @@ test("main controls have at least 44px touch targets without enlarging icons", a
     }
   };
   await checkTargets(".mobile-header button, .tag-controls button, .home-footer button");
+  await position(page, "t1").click();
+  await checkTargets(".position-heading button");
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  expect(await page.locator(".position-heading span").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole("button", {name: "Explore starting position"}).click();
+  await checkTargets(".position-heading button");
+  await page.getByRole("button", {name: "Close board"}).click();
+  await page.getByRole("button", {name: "Back to positions"}).click();
   await page.getByRole("button", {name: "Settings", exact: true}).click();
   await checkTargets("dialog button, dialog .settings-choice-options label");
   await page.getByRole("button", {name: "Close", exact: true}).click();

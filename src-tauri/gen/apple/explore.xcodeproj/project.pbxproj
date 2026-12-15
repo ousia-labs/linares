@@ -17,6 +17,7 @@
 		8A6348A7BCC5EFFD66D29770 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = B8C23DFC9A866991802475A8 /* LaunchScreen.storyboard */; };
 		A63EA03A6A4DDC5B52802EA8 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 3EB619B34244E2BF5911E917 /* assets */; };
 		B545E2718FA7D950752ECF98 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 728B7FD7B248B2B977BED674 /* libapp.a */; };
+		B6CF614D3FEB3770529AE02B /* PhotosUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16EEB16DE37C582D22E939A9 /* PhotosUI.framework */; };
 		C4C0BEACFBA81820D442D878 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1F7F1A54C31ED779A0DDFEC6 /* PrivacyInfo.xcprivacy */; };
 		D78BCB594BA1F71EDD492F2E /* TestFixtures in Resources */ = {isa = PBXBuildFile; fileRef = 4BCD7EC9623FBC5AAAB58AC1 /* TestFixtures */; };
 		DA3C21DAA48AF65003297F8C /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF6E601AEDEB08C71FC41EEE /* ImageIO.framework */; };
@@ -37,6 +38,7 @@
 
 /* Begin PBXFileReference section */
 		062B83BE5B32F02F7CB02E1F /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		16EEB16DE37C582D22E939A9 /* PhotosUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PhotosUI.framework; path = System/Library/Frameworks/PhotosUI.framework; sourceTree = SDKROOT; };
 		1F7F1A54C31ED779A0DDFEC6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		218FA90D5E6D53823AB99C61 /* LinaresTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LinaresTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		25FB3258E656FC1C13736D1A /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
@@ -80,6 +82,7 @@
 				B545E2718FA7D950752ECF98 /* libapp.a in Frameworks */,
 				4A8C25FAAB33EB7311A39026 /* CoreGraphics.framework in Frameworks */,
 				DA3C21DAA48AF65003297F8C /* ImageIO.framework in Frameworks */,
+				B6CF614D3FEB3770529AE02B /* PhotosUI.framework in Frameworks */,
 				587BD512CEE50EDCDBB55C29 /* Metal.framework in Frameworks */,
 				EC550518EF246F6E95DA4747 /* MetalKit.framework in Frameworks */,
 				E82695AF0B2932D586D47371 /* QuartzCore.framework in Frameworks */,
@@ -206,6 +209,7 @@
 				728B7FD7B248B2B977BED674 /* libapp.a */,
 				6E32F9D1A24CB60DE48EC136 /* Metal.framework */,
 				25FB3258E656FC1C13736D1A /* MetalKit.framework */,
+				16EEB16DE37C582D22E939A9 /* PhotosUI.framework */,
 				D3A47499ADF46F49C51CA913 /* QuartzCore.framework */,
 				4ED1002A0B0060BC27E009E9 /* Security.framework */,
 				BA1301AA29AAE2DB585FFCDC /* UIKit.framework */,

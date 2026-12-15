@@ -9,7 +9,7 @@ use std::{io::Cursor, time::Instant};
 const MODEL: &[u8] = include_bytes!("../../.local/recognition/model.onnx");
 const MODEL_HASH: &str = "b5469a816bbc0c0574c4c02da6aff95286b1e3c90cb233e4e3d8750e1eed6e51";
 const SIZE: u32 = 644;
-const MAX_BYTES: usize = 20 * 1024 * 1024;
+pub(crate) const MAX_BYTES: usize = 20 * 1024 * 1024;
 const MAX_PIXELS: u64 = 24_000_000;
 const MAX_SIDE: u32 = 12000;
 const SYMBOLS: &[u8] = b".PNBRQKpnbrqk";

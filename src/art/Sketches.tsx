@@ -81,6 +81,17 @@ export function SketchBulb(){
   </svg>;
 }
 
+export function SketchPencil(){
+  return <svg className="sketch-pencil" viewBox="0 0 28 28" fill="none" stroke="currentColor"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.3 24.7L5 17.5Q11 10.7 18.9 3.4Q20.4 1.8 22.2 3.3L24.6 5.7Q26 7 24.2 8.8L10.3 23Z" strokeWidth="1.85"/>
+    <path d="M5 17.5L8.4 19.1L10.3 23M16.4 6.1L21.9 11.4M8.4 19.1L19 8.8" strokeWidth="1.5"/>
+    <path d="M8.4 19.2L19 8.8L21.7 11.3L10.4 22.6Z" fill="currentColor" stroke="none" opacity=".23"/>
+    <path d="M4.3 21.3L6.6 23.8L3.4 24.6Z" fill="currentColor"/>
+    <path d="M4 17.2L12 9.5M14.2 20.1L20.9 13M18 4.7L23.1 10" opacity=".65"/>
+  </svg>;
+}
+
 export function SketchBin(){
   return <svg className="sketch-bin" viewBox="0 0 32 32" fill="none" stroke="currentColor"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

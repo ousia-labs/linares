@@ -7,6 +7,7 @@ fn main() {
         cc::Build::new().cpp(true).file("native/photo.mm")
             .flag("-fobjc-arc").compile("linares_photo");
         println!("cargo:rustc-link-lib=framework=ImageIO");
+        println!("cargo:rustc-link-lib=framework=PhotosUI");
         let source = std::path::Path::new("../.local/arasan-src/src");
         assert!(source.join("search.cpp").is_file(), "Run npm run ios:prepare first.");
         println!("cargo:rerun-if-changed=native/arasan.cpp");

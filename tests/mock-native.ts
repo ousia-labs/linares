@@ -46,6 +46,10 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
         return clone({threads, settings, platform: w.testPlatform ?? (w.iosBuild ? "ios" : "macos"), nativeSplash: w.nativeSplash ?? false, analysisAvailable: !w.analysisUnavailable, auth: {connected: !w.signedOut, sharing: !w.signedOut, email: w.signedOut ? null : "test@example.com"}, authError: null, dataDir: "/test/data"});
       },
       list_models: async () => {return [{id: "test-model", name: "Test model"}];},
+      pick_library_photo: async () => {
+        if (w.libraryError) throw new Error(w.libraryError);
+        return w.libraryPhoto ?? null;
+      },
       recognize_position: async () => {
           if (w.deferRecognition) await new Promise<void>(resolve => w.pendingRecognition.push(resolve));
           if (w.failRecognition) throw new Error("Photo recognition failed. Try another photo.");

@@ -1,5 +1,87 @@
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
+#import <PhotosUI/PHPicker.h>
+#import <WebKit/WebKit.h>
+#import <objc/runtime.h>
+
+// PHPicker's delegate is weak. Keep one delegate with the presented picker,
+// and retain it through the provider's asynchronous file read.
+typedef void (*PhotoReply)(void *, int, const uint8_t *, size_t);
+enum PhotoStatus { PhotoReady, PhotoCancelled, PhotoUnreadable, PhotoTooLarge };
+
+@interface LinaresLibraryPicker : NSObject <PHPickerViewControllerDelegate, UIAdaptivePresentationControllerDelegate>
+@property (nonatomic) void *context;
+@property (nonatomic) PhotoReply reply;
+@property (nonatomic) size_t maxBytes;
+@end
+
+@implementation LinaresLibraryPicker
+- (void)finish:(PhotoStatus)status data:(NSData *)data {
+    // Rust hands us a single-use sender. Cancel and interactive dismissal
+    // must never both consume it.
+    @synchronized (self) {
+        if (!_context) return;
+        void *context = _context;
+        _context = nullptr;
+        _reply(context, status, (const uint8_t *)data.bytes, data.length);
+    }
+}
+
+- (void)dealloc {
+    if (_context) _reply(_context, PhotoCancelled, nullptr, 0);
+}
+
+- (void)presentationControllerDidDismiss:(UIPresentationController *)controller {
+    [self finish:PhotoCancelled data:nil];
+}
+
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    picker.delegate = nil;
+    picker.presentationController.delegate = nil;
+    NSItemProvider *provider = results.firstObject.itemProvider;
+    [picker dismissViewControllerAnimated:YES completion:^{
+        if (!provider) {
+            [self finish:PhotoCancelled data:nil];
+            return;
+        }
+        // The temporary file is only valid inside this callback. Read it
+        // off the UI thread, preserving the format and EXIF orientation.
+        [provider loadFileRepresentationForTypeIdentifier:@"public.image" completionHandler:^(NSURL *url, NSError *error) {
+            NSNumber *size = nil;
+            if (error || !url || ![url getResourceValue:&size forKey:NSURLFileSizeKey error:nil]) {
+                [self finish:PhotoUnreadable data:nil];
+            } else if (size.unsignedLongLongValue > self.maxBytes) {
+                [self finish:PhotoTooLarge data:nil];
+            } else {
+                NSData *data = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
+                [self finish:data.length ? PhotoReady : PhotoUnreadable data:data];
+            }
+        }];
+    }];
+}
+@end
+
+extern "C" void linares_pick_library_photo(void *pointer, size_t maxBytes, void *context, PhotoReply reply) {
+    WKWebView *web = (__bridge WKWebView *)pointer;
+    UIViewController *host = web.window.rootViewController;
+    if (!host || host.presentedViewController) {
+        reply(context, PhotoUnreadable, nullptr, 0);
+        return;
+    }
+    PHPickerConfiguration *config = [[PHPickerConfiguration alloc] init];
+    config.filter = PHPickerFilter.imagesFilter;
+    config.selectionLimit = 1;
+    PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:config];
+    LinaresLibraryPicker *delegate = [LinaresLibraryPicker new];
+    delegate.context = context;
+    delegate.reply = reply;
+    delegate.maxBytes = maxBytes;
+    static const char pickerKey = 0;
+    objc_setAssociatedObject(picker, &pickerKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    picker.delegate = delegate;
+    picker.presentationController.delegate = delegate;
+    [host presentViewController:picker animated:YES completion:nil];
+}
 
 extern "C" int linares_heic_to_jpeg(const uint8_t *bytes, size_t length,
                                     uint64_t maxPixels, uint32_t maxSide,

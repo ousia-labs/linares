@@ -45,7 +45,7 @@ for (const [platform, appearance, width] of [["android", "light", 390], ["ios", 
   });
 }
 
-test("playable chat variations are read-only until a new analysis is explicitly created", async ({page}) => {
+test("editing from a playable chat line keeps the position, moves, messages and draft", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
   await position(page, "t1").click();
@@ -78,7 +78,8 @@ test("playable chat variations are read-only until a new analysis is explicitly 
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({width, height: 844});
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await expect(page.getByRole("button", {name: "Start new analysis", exact: true})).toBeVisible();
+    await expect(page.getByRole("button", {name: "Start new analysis", exact: true})).toHaveCount(0);
+    await expect(page.getByRole("button", {name: "Edit position", exact: true})).toBeVisible();
     await page.waitForFunction(() => document.querySelector(".board-frame")!.getAnimations({subtree: true}).every(animation => animation.playState !== "running"));
     await page.screenshot({path: `.local/screenshots/lucena-variation-board-${width}.png`});
   }
@@ -88,22 +89,30 @@ test("playable chat variations are read-only until a new analysis is explicitly 
   await line.click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await page.getByRole("button", {name: "2. Nf3", exact: true}).click();
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
-  await page.getByRole("button", {name: "Save position", exact: true}).click();
-  await expect(page.locator(".message")).toHaveCount(0);
-  await expect(page.getByLabel("Message", {exact: true})).toHaveValue("");
-  await page.getByRole("button", {name: "Explore starting position"}).click();
+  await page.getByRole("button", {name: "Edit position", exact: true}).click();
+  await page.getByLabel("Position title").fill("My opening");
+  const tag = page.getByRole("textbox", {name: "New tag"});
+  await tag.fill("Repertoire");
+  await tag.press("Enter");
+  await expect(page.getByRole("button", {name: "Remove tag Repertoire"})).toBeVisible();
+  await page.getByRole("button", {name: "Close", exact: true}).click();
+  await expect(page.getByRole("heading", {name: "My opening"})).toBeVisible();
+  await expect(page.getByRole("button", {name: "2. Nf3", exact: true})).toHaveAttribute("aria-current", "step");
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", /5N2/);
   await page.getByRole("button", {name: "Close board"}).click();
+  await expect(page.getByRole("heading", {name: "My opening"})).toBeVisible();
+  await expect(page.locator(".message")).toHaveCount(2);
+  await expect(page.getByLabel("Message", {exact: true})).toHaveValue("Keep this draft");
   await page.getByRole("button", {name: "Back to positions"}).click();
-  await expect(page.locator(".position-row")).toHaveCount(5);
+  await expect(page.locator(".position-row")).toHaveCount(4);
+  await expect(position(page, "t1")).toHaveText("My opening");
   await position(page, "t1").click();
   await expect(page.locator(".message")).toHaveCount(2);
   await page.getByRole("button", {name: "Explore starting position"}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   const calls = await page.evaluate(() => (window as any).ipcCalls);
   expect(calls.filter((call: any) => call.cmd === "send_message")).toHaveLength(1);
-  expect(calls.filter((call: any) => call.cmd === "create_thread")).toHaveLength(1);
+  expect(calls.filter((call: any) => call.cmd === "create_thread")).toHaveLength(0);
 });
 
 test("tool decisions leave no visual trace in chat", async ({page}) => {
@@ -141,11 +150,13 @@ test("running answers stay attached when returning home and can still be stopped
   await page.getByLabel("Message", {exact: true}).fill("Assess this");
   await page.getByRole("button", {name: "Send message"}).click();
   await expect(page.getByRole("button", {name: "Stop response"})).toBeVisible();
+  await expect(page.getByRole("button", {name: "Edit position", exact: true})).toBeDisabled();
+  await expect(page.getByRole("button", {name: "Edit position", exact: true})).toHaveCSS("opacity", "1");
   await expect(page.locator(".thinking-mark path")).toHaveCount(3);
   await expect(page.locator(".thinking")).toHaveText("");
   expect(await page.locator(".thinking-mark").evaluate(element => element.getAnimations({subtree: true}).length)).toBe(2);
   await page.getByRole("button", {name: "Explore starting position"}).click();
-  await expect(page.getByRole("button", {name: "Start new analysis", exact: true})).toBeDisabled();
+  await expect(page.getByRole("button", {name: "Edit position", exact: true})).toBeDisabled();
   await page.getByRole("button", {name: "Close board"}).click();
   await page.getByRole("button", {name: "Back to positions"}).click();
   await expect(page.getByRole("button", {name: "New position", exact: true})).toBeDisabled();

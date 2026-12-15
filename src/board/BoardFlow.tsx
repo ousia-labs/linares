@@ -1,23 +1,24 @@
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, LoaderCircle, Plus, Settings as SettingsIcon } from "lucide-react";
+import { ChevronLeft, LoaderCircle, Settings as SettingsIcon } from "lucide-react";
 import { isNative, errorText, type PlayerSide, type Settings, type Thread } from "../api";
 import type { Variation } from "./variation";
 import { useTranslation } from "../i18n";
 import { Dialog } from "../ui/Dialog";
 import { TagPicker } from "../library/TagPicker";
-import { PositionTitle } from "../library/PositionTitle";
-import { defaultTitle } from "../library/positions";
+import { PositionHeading, PositionTitle } from "../library/PositionTitle";
 import { resolveTags } from "../library/tags";
 import { BoardEditor } from "./BoardEditor";
-import { PhotoPosition } from "./PhotoPosition";
+import { PhotoPosition, type PhotoSource } from "./PhotoPosition";
 import { PositionQuestions } from "./PositionQuestions";
 import { manualReview } from "./setup";
 
-export type BoardView = { thread: Thread | null; fen: string; imageFile?: File; variation?: Variation };
+export type BoardView = { fen: string; imageFile?: PhotoSource; variation?: Variation };
 type Candidate = {fen: string; side: PlayerSide};
 
-export function BoardFlow({ boardView, tags, settings, settingsPending, analysisAvailable, busy, alert, onSettingsChange, onOpenSettings, onCreate, onClose, onError, onSources }: {
+export function BoardFlow({ boardView, thread, onEdit, tags, settings, settingsPending, analysisAvailable, busy, alert, onSettingsChange, onOpenSettings, onCreate, onClose, onError, onSources }: {
   boardView: BoardView;
+  thread: Thread | null;
+  onEdit: (thread: Thread) => void;
   tags: string[];
   settings: Settings;
   settingsPending: boolean;
@@ -32,7 +33,7 @@ export function BoardFlow({ boardView, tags, settings, settingsPending, analysis
   onError: (error: string) => void;
 }) {
   const t = useTranslation();
-  const {thread, imageFile, variation} = boardView;
+  const {imageFile, variation} = boardView;
   const [boardFen, setBoardFen] = useState(boardView.fen);
   const [orientation, setOrientation] = useState<PlayerSide>(thread?.playerSide ?? "white");
   const [review, setReview] = useState<ReturnType<typeof manualReview>>(null);
@@ -70,7 +71,7 @@ export function BoardFlow({ boardView, tags, settings, settingsPending, analysis
   const cancelName = () => {setCandidate(null); onError("");};
   const editor = <BoardEditor fen={boardFen} orientation={orientation}
     onFlip={() => setOrientation(side => side === "white" ? "black" : "white")}
-    onChange={setBoardFen} onContinue={continueSetup}
+    onChange={setBoardFen} onContinue={thread ? undefined : continueSetup}
     variation={variation} threadId={thread?.id} allowSetup={!thread}
     showBestMove={settings.showBestMove} bestMoveAvailable={isNative && analysisAvailable && !busy}
     onToggleBestMove={settingsPending ? undefined : () => void onSettingsChange({showBestMove: !settings.showBestMove})}
@@ -80,12 +81,10 @@ export function BoardFlow({ boardView, tags, settings, settingsPending, analysis
     {thread || imageFile ? <>
       <header className="mobile-header">
         <button className="icon-button" aria-label={t("Close board")} onClick={onClose}><ChevronLeft size={24} /></button>
-        {thread && <button className="icon-button branch-position" title={t("Start new analysis")} aria-label={t("Start new analysis")}
-          disabled={!isNative || busy} onClick={() => namePosition(boardFen, orientation)}><Plus size={21} /></button>}
         <button className="icon-button" title={t("Settings")} aria-label={t("Settings")} onClick={onOpenSettings}><SettingsIcon size={20} /></button>
       </header>
       {!candidate && alert}
-      {thread && <h1 className="screen-title">{thread.title || t(defaultTitle(thread.initialFen))}</h1>}
+      {thread && <PositionHeading thread={thread} disabled={!isNative || busy} onEdit={onEdit} />}
       <main className={imageFile ? "board-content photo-content" : "board-content analysis-content"}>
         {imageFile ? <PhotoPosition file={imageFile} onContinue={namePosition} /> : editor}
       </main>

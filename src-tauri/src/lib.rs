@@ -36,6 +36,14 @@ pub struct AppState {
 }
 
 #[tauri::command]
+async fn pick_library_photo(_webview: tauri::Webview) -> Result<Option<String>> {
+    #[cfg(target_os = "ios")]
+    { ios::pick_library_photo(_webview).await }
+    #[cfg(not(target_os = "ios"))]
+    { Err("Could not read this photo.".into()) }
+}
+
+#[tauri::command]
 async fn recognize_position(state: State<'_, AppState>, image: String) -> Result<recognition::Recognition> {
     let recognizer = state.recognizer.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -392,6 +400,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             set_appearance,
             finish_launch,
+            pick_library_photo,
             recognize_position,
             bootstrap,
             create_thread,

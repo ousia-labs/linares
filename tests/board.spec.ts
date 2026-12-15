@@ -26,14 +26,15 @@ test("the setup perspective follows a position through chat, exploration and a n
   await page.getByRole("button", {name: "Explore variation: 1. e4 e5"}).click();
   await page.getByRole("button", {name: "Next move"}).click();
   await expect(board.locator("[data-square]").first()).toHaveAttribute("data-square", "h1");
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
-  await page.getByRole("button", {name: "Save position", exact: true}).click();
+  await page.getByRole("button", {name: "Edit position", exact: true}).click();
+  await expect(page.locator(".chosen-tag span")).toHaveText(["Black"]);
+  await page.getByRole("button", {name: "Close", exact: true}).click();
+  await expect(board.locator("[data-square]").first()).toHaveAttribute("data-square", "h1");
+  await expect(board).toHaveAttribute("data-fen", /4P3.* b /);
+  await page.getByRole("button", {name: "Close board"}).click();
   await expect(page.locator(".position-marker .board-files span")).toHaveText([..."hgfedcba"]);
   const creates = await page.evaluate(() => (window as any).ipcCalls.filter((c: any) => c.cmd === "create_thread"));
-  expect(creates.map((c: any) => c.args.playerSide)).toEqual(["black", "black"]);
-  expect(creates.map((c: any) => c.args.tags)).toEqual([["Black"], ["Black"]]);
-  expect(creates[0].args.fen).toBe(start);
-  expect(creates[1].args.fen).toContain(" b ");
+  expect(creates.map((c: any) => c.args)).toEqual([{fen: start, playerSide: "black", tags: ["Black"]}]);
 });
 
 test("best move hints save immediately and match the study on both board colours", async ({page}) => {

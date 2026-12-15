@@ -131,6 +131,7 @@ export interface NativeCommands {
   cancel_sign_in: { args: undefined; result: void };
   disconnect_chatgpt: { args: undefined; result: void };
   list_models: { args: undefined; result: Model[] };
+  pick_library_photo: { args: undefined; result: string | null };
   recognize_position: { args: { image: string }; result: Recognition };
   analyze_position: {
     args: { requestId: string; request: { fen: string; moves: string[]; searchMoves: string[]; timeMs: number; multiPv: number } };

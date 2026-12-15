@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Minus, Plus, Settings as SettingsIcon, X } from "lucide-react";
+import { ChevronLeft, LoaderCircle, Minus, Plus, Settings as SettingsIcon, X } from "lucide-react";
 import { call, isNative, errorText, type PlayerSide, type Thread } from "./api";
 import { EMPTY, START } from "./board/board";
 import { BoardFlow, type BoardView } from "./board/BoardFlow";
@@ -9,11 +9,11 @@ import { SettingsDialog } from "./settings/SettingsDialog";
 import { useSettings } from "./settings/useSettings";
 import { useAppearance } from "./settings/useAppearance";
 import { Dialog } from "./ui/Dialog";
-import { PositionTitle } from "./library/PositionTitle";
+import { PositionHeading, PositionTitle } from "./library/PositionTitle";
 import { SourceIcon, SketchBin } from "./art/Sketches";
 import { PositionButton } from "./library/PositionButton";
 import { TagPicker } from "./library/TagPicker";
-import { defaultTitle, matchesTags, recentTags, visibleTags } from "./library/positions";
+import { matchesTags, recentTags, visibleTags } from "./library/positions";
 import { colorTags, tagLabel, toggleTag } from "./library/tags";
 import type { Variation } from "./board/variation";
 import { LanguageContext, translator } from "./i18n";
@@ -34,6 +34,7 @@ function App() {
   const conversation = useConversation(refresh, setError);
   const { active, messages, question, setQuestion, busy, opening, applyDetail } = conversation;
   const [newOpen, setNewOpen] = useState(false);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [boardView, setBoardView] = useState<BoardView | null>(null);
   const [editThread, setEditThread] = useState<Thread | null>(null);
@@ -139,10 +140,10 @@ function App() {
     if (customTags.length <= 5) setTagsExpanded(false);
   }, [usedTags]);
 
-  function openBoard(thread: Thread | null, position: string, imageFile?: File, variation?: Variation) {
+  function openBoard(view: BoardView) {
     setError("");
     previewScroll.current = discussion.current?.scrollTop ?? null;
-    setBoardView({ thread, fen: position, imageFile, variation });
+    setBoardView(view);
     setNewOpen(false);
   }
 
@@ -158,8 +159,8 @@ function App() {
   }, [boardView]);
 
   const openVariation = useCallback((line: Variation) => {
-    openBoard(active, line.positions[0], undefined, line);
-  }, [active]);
+    openBoard({fen: line.positions[0], variation: line});
+  }, []);
 
   function pickImage(file?: File) {
     if (!file || (!file.type.startsWith("image/") && !(platform === "ios" && /\.(heic|heif)$/i.test(file.name)))) return;
@@ -167,10 +168,30 @@ function App() {
       setError("Choose an image smaller than 20 MB.");
       return;
     }
-    openBoard(null, EMPTY, file);
+    openBoard({fen: EMPTY, imageFile: file});
+  }
+
+  async function openLibrary(button: HTMLButtonElement) {
+    setError("");
+    if (platform !== "ios") {
+      imageInput.current?.click();
+      return;
+    }
+    // WKWebView's file input always presents a source menu on iOS.
+    setPickingPhoto(true);
+    try {
+      const photo = await call("pick_library_photo");
+      // The sheet may have been closed while Photos downloaded an iCloud asset.
+      if (photo && button.isConnected) openBoard({fen: EMPTY, imageFile: photo});
+    } catch (failure) {
+      if (button.isConnected) setError(errorText(failure));
+    } finally {
+      if (button.isConnected) setPickingPhoto(false);
+    }
   }
 
   const filteredThreads = threads.filter(thread => matchesTags(thread, selectedTags));
+  const currentPosition = screen === "analysis" && active ? threads.find(thread => thread.id === active.id) ?? active : null;
   const canSend = isNative && analysisAvailable && auth.sharing && !!settings.model && !!active && !loading;
   const mobile = isNative && (platform === "android" || platform === "ios");
   const alert = error && <div className="error-banner" role="alert"><span>{t(error)}</span><button className="icon-button small" aria-label={t("Dismiss error")} onClick={() => setError("")}><X size={15} /></button></div>;
@@ -206,25 +227,28 @@ function App() {
       </svg>
     </div>}
     <div className={`ios-app ${boardView ? "board-screen" : ""} ${composerFocused ? "keyboard-open" : ""}`} data-theme={settings.theme} inert={loading}>
-      {boardView && <BoardFlow boardView={boardView} tags={tags} settings={settings} settingsPending={preferences.pending}
-        analysisAvailable={analysisAvailable} busy={busy} alert={alert} onSettingsChange={preferences.update}
+      {boardView && <BoardFlow boardView={boardView} thread={currentPosition} onEdit={editPosition}
+        tags={tags} settings={settings} settingsPending={preferences.pending}
+        analysisAvailable={analysisAvailable} busy={busy} alert={editThread || settingsOpen ? null : alert} onSettingsChange={preferences.update}
         onOpenSettings={() => setSettingsOpen(true)} onCreate={createPosition}
         onSources={() => {setBoardView(null); setNewOpen(true);}} onClose={() => {setError(""); setBoardView(null);}} onError={setError} />}
-      {(!boardView || (!boardView.thread && !boardView.imageFile)) && <>
+      {(!boardView || (!currentPosition && !boardView.imageFile)) && <>
       <header className={`mobile-header ${screen === "home" ? "home-header" : ""}`}>
         {screen !== "home" &&
           <button className="icon-button" aria-label={t("Back to positions")} title={t("Back to positions")} onClick={() => {setScreen("home"); setComposerFocused(false);}}><ChevronLeft size={24} /></button>
         }
         <button className="icon-button" title={t("Settings")} aria-label={t("Settings")} onClick={() => {setError(""); setSettingsOpen(true);}}><SettingsIcon size={20} /></button>
       </header>
-      <h1 className="screen-title">{screen === "home" ? t("Positions") : active?.title || t(defaultTitle(active?.initialFen))}</h1>
+      {currentPosition
+        ? <PositionHeading thread={currentPosition} disabled={!isNative || busy || opening} onEdit={editPosition} />
+        : <h1 className="screen-title">{t("Positions")}</h1>}
       {!boardView && !editThread && !settingsOpen && !newOpen && alert}
 
-      {screen === "analysis" && active ? (
-        <Conversation active={active} messages={messages} question={question} setQuestion={setQuestion}
+      {currentPosition ? (
+        <Conversation active={currentPosition} messages={messages} question={question} setQuestion={setQuestion}
           busy={busy} canSend={canSend} sharing={auth.sharing} analysisAvailable={analysisAvailable}
           discussion={discussion} end={end} setComposerFocused={setComposerFocused} send={() => conversation.send(canSend)}
-          onExplore={() => openBoard(active, active.initialFen)} onVariation={openVariation} onError={setError} />
+          onExplore={() => openBoard({fen: currentPosition.initialFen})} onVariation={openVariation} onError={setError} />
       ) : (
         <>
         <section className="library-heading" aria-label={t("Position filters")}>
@@ -256,16 +280,16 @@ function App() {
       )}
       </>}
 
-      <input ref={imageInput} data-testid="library-photo-input" className="hidden-input" type="file" accept={platform === "ios" ? "image/*,.heic,.heif" : "image/*"} onChange={(event) => {pickImage(event.target.files?.[0]); event.target.value = "";}} />
+      {platform !== "ios" && <input ref={imageInput} data-testid="library-photo-input" className="hidden-input" type="file" accept="image/*" onChange={(event) => {pickImage(event.target.files?.[0]); event.target.value = "";}} />}
       {mobile && <input ref={cameraInput} data-testid="camera-photo-input" className="hidden-input" type="file" accept="image/*" capture="environment" onChange={(event) => {pickImage(event.target.files?.[0]); event.target.value = "";}} />}
 
       {newOpen && (
-        <Dialog title="New position" onClose={() => setNewOpen(false)} className="action-sheet">
+        <Dialog title="New position" onClose={() => {setPickingPhoto(false); setNewOpen(false);}} className="action-sheet">
           {alert}
-          <div className="new-position-actions">
-            {mobile && <button data-testid="take-photo" onClick={() => cameraInput.current?.click()}><span className="action-icon"><SourceIcon type="camera" /></span><span><strong>{t("Take photo")}</strong></span><ChevronLeft className="forward" size={18} /></button>}
-            <button onClick={() => imageInput.current?.click()}><span className="action-icon"><SourceIcon type="library" /></span><span><strong>{t("Photo library")}</strong></span><ChevronLeft className="forward" size={18} /></button>
-            <button onClick={() => openBoard(null, START)}><span className="action-icon"><SourceIcon type="setup" /></span><span><strong>{t("Set up position")}</strong></span><ChevronLeft className="forward" size={18} /></button>
+          <div className="new-position-actions" aria-busy={pickingPhoto}>
+            {mobile && <button disabled={pickingPhoto} data-testid="take-photo" onClick={() => cameraInput.current?.click()}><span className="action-icon"><SourceIcon type="camera" /></span><span><strong>{t("Take photo")}</strong></span><ChevronLeft className="forward" size={18} /></button>}
+            <button disabled={pickingPhoto} onClick={event => void openLibrary(event.currentTarget)}><span className="action-icon"><SourceIcon type="library" /></span><span><strong>{t("Photo library")}</strong></span>{pickingPhoto ? <LoaderCircle className="spin" size={18} /> : <ChevronLeft className="forward" size={18} />}</button>
+            <button disabled={pickingPhoto} onClick={() => openBoard({fen: START})}><span className="action-icon"><SourceIcon type="setup" /></span><span><strong>{t("Set up position")}</strong></span><ChevronLeft className="forward" size={18} /></button>
           </div>
         </Dialog>
       )}
@@ -304,6 +328,9 @@ function App() {
                   await refresh();
                   if (active?.id === editThread.id) {
                     conversation.clear();
+                    setBoardView(null);
+                    previewScroll.current = null;
+                    setComposerFocused(false);
                     setScreen("home");
                   }
                   setEditThread(null);

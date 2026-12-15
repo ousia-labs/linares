@@ -94,6 +94,7 @@ targets:
         embed: false
       - sdk: CoreGraphics.framework
       - sdk: ImageIO.framework
+      - sdk: PhotosUI.framework
       - sdk: Metal.framework
       - sdk: MetalKit.framework
       - sdk: QuartzCore.framework

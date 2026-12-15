@@ -1,4 +1,5 @@
 /* The paper and the knight are fixed inside the app, behind scrolling content. */
+.ios-app { --knight-width: min(100vw, 390px); }
 .ios-app::before, dialog::before, .ios-app::after {
   content: ""; pointer-events: none; position: absolute; inset: 0; z-index: -1;
 }
@@ -6,26 +7,46 @@
   background: var(--grain) center/620px auto; mix-blend-mode: multiply; opacity: .13;
 }
 .ios-app::after {
-  --fade: min(20px, env(safe-area-inset-top, 0px));
-  top: calc(env(safe-area-inset-top, 0px) - var(--fade)); height: min(93vw, 423px);
-  background: url("../video/assets/labyrinth-01.png") 48% top/128% auto no-repeat;
+  /* The ears sit about 10% of the header width below the image top. Only the paper above them
+     extends into the status bar. Cap the scale so the nose clears the board. */
+  --knight: url("./art/header-knight.png");
+  inset: calc(env(safe-area-inset-top, 0px) - var(--knight-width) * .07) 0 auto auto;
+  width: var(--knight-width);
+  aspect-ratio: 100 / 93;
+  background: var(--knight) left top/120% auto no-repeat;
   filter: grayscale(.8) contrast(1.25) brightness(1.52); mix-blend-mode: multiply;
-  mask-image: linear-gradient(90deg,#0002,#0003 44%,#000d 70%,#000a),linear-gradient(transparent, #000 var(--fade), #000 21%,#0008 38%,transparent 65%);
+  mask-image: linear-gradient(90deg,transparent,#0002 18%,#0003 44%,#000d 70%,#000a),
+    linear-gradient(transparent,#000 9%,#000 25%,#0008 42%,transparent 65%);
   mask-composite: intersect;
 }
 :root[data-appearance="dark"] .ios-app { background-color: var(--canvas); background-image: linear-gradient(113deg,#272622 10%,#1f1f1e 54%,#2c2b28); }
 :root[data-appearance="dark"] :is(.ios-app,dialog)::before { opacity: .62; mix-blend-mode: overlay; }
 :root[data-appearance="dark"] .ios-app::after {
-  background-image: linear-gradient(90deg,#111e,#111b 46%,transparent 76%),url("../video/assets/labyrinth-01.png");
-  background-size: 100% 100%,128% auto; filter: none; mix-blend-mode: normal;
-  mask-image: linear-gradient(transparent, #000 var(--fade), #000 35%,transparent 78%);
+  background-image: linear-gradient(90deg,#111e,#111b 46%,transparent 76%),var(--knight);
+  background-size: 100% 100%,120% auto; filter: none; mix-blend-mode: normal;
+  mask-image: linear-gradient(90deg,transparent,#000 38%),
+    linear-gradient(transparent,#0001 3%,#000b 8%,#000 13%,#000 29%,transparent 76%);
 }
 .screen-title {
-  flex: none; margin: 3px 6% 19px; max-width: 64%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: none; margin: 3px 6% 19px; max-width: min(64%, 94% - var(--knight-width) * .38); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font: 500 clamp(1.55rem,8vw,2rem)/1.14 var(--serif); letter-spacing: -.042em;
 }
-.mobile-header .icon-button:last-child, .branch-position { color: #fffef6; filter: drop-shadow(0 1px 2px #111c); }
-.branch-position { margin-left: auto; }
+.mobile-header .icon-button:last-child { color: #fffef6; filter: drop-shadow(0 1px 2px #111c); }
+/* Keep the title tappable above the analysis toolbar's overlapping scroll area. */
+.position-heading {
+  display: flex; position: relative; z-index: 1; overflow: visible;
+  width: fit-content; font-size: clamp(1.25rem,6.85vw,2rem);
+}
+.position-heading button {
+  display: flex; align-items: center; gap: 9px; min-width: 44px; min-height: 44px;
+  max-width: 100%; margin-block: -4px; letter-spacing: inherit; border-radius: 6px;
+}
+.position-heading span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sketch-pencil { width: 20px; height: 20px; color: var(--muted); transform: rotate(6deg); }
+.position-preview .sketch-pencil { width: 17px; height: 17px; }
+.position-heading button:enabled:is(:hover, :focus-visible) .sketch-pencil { color: var(--accent); }
+.position-heading button:disabled { opacity: 1; }
+.position-heading button:disabled .sketch-pencil { opacity: .38; }
 .tag-filters { scroll-padding-inline: 3px; overscroll-behavior: contain; }
 .tag-filters.expanded { max-height: min(200px, 26dvh); }
 .tag-actions:empty { display: none; }
@@ -43,7 +64,10 @@
 .analysis-content { padding: 0 16px calc(10px + env(safe-area-inset-bottom)); --evaluation-width: max(24px, 1.6rem); }
 .analysis-content .board-toolbar { margin-top: -52px; margin-bottom: 8px; }
 .analysis-content:has(.board-toolbar) { padding-top: 52px; margin-top: -52px; }
-.move-hint-toggle { color: var(--ink); margin-right: var(--evaluation-width); }
+.move-hint-toggle {
+  color: var(--ink); margin-right: var(--evaluation-width);
+  filter: drop-shadow(0 0 2px var(--canvas)) drop-shadow(0 0 1px var(--canvas));
+}
 .move-hint-toggle:active { background: none; }
 .evaluation-bar { overflow: visible; border-radius: 2px; }
 .evaluation-label[data-side] { top: 100%; bottom: auto; left: -6px; right: -6px; height: 17px; line-height: 17px; color: var(--ink); }
@@ -128,6 +152,7 @@
 .review-dialog .review-diagram { margin-top: 12px; }
 
 @media (max-width: 360px) {
+  .position-heading button { gap: 7px; }
   .sheet-content { padding-inline: 14px; }
   .turn-toggle { padding-inline: 3px; font-size: .79rem; }
   .setup-panel .tools { gap: 0; }
@@ -136,5 +161,6 @@
 @media (max-height: 580px) {
   .mobile-header { min-height: calc(44px + env(safe-area-inset-top)); }
   .screen-title { margin-bottom: 10px; font-size: 1.4rem; }
+  .position-heading { font-size: clamp(1.25rem,6.85vw,1.4rem); }
   .analysis-content:has(.board-toolbar) { margin-top: 0; padding-top: 52px; }
 }

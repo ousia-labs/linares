@@ -9,7 +9,11 @@ import {Piece, illustratedBoard} from "../art/Pieces";
 import {ThinkingMark} from "../chat/Conversation";
 import {PositionQuestions} from "./PositionQuestions";
 
-function readPhoto(file: File): Promise<string> {
+// iOS Photos returns a data URL. File inputs supply a browser File.
+export type PhotoSource = File | string;
+
+function readPhoto(file: PhotoSource): Promise<string> {
+  if (typeof file === "string") return Promise.resolve(file.slice(file.indexOf(",") + 1));
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read this photo."));
@@ -20,7 +24,7 @@ function readPhoto(file: File): Promise<string> {
 
 type Continue = (fen: string, side: PlayerSide) => void;
 
-export function PhotoPosition({file, onContinue}: {file: File; onContinue: Continue}) {
+export function PhotoPosition({file, onContinue}: {file: PhotoSource; onContinue: Continue}) {
   const t = useTranslation();
   const [result, setResult] = useState<Recognition | null>(null);
   const [error, setError] = useState("");
@@ -28,7 +32,7 @@ export function PhotoPosition({file, onContinue}: {file: File; onContinue: Conti
   const [imageUrl, setImageUrl] = useState<string>();
   useEffect(() => {
     let active = true;
-    const url = URL.createObjectURL(file);
+    const url = typeof file === "string" ? file : URL.createObjectURL(file);
     setImageUrl(url);
     setResult(null);
     setError("");
@@ -39,7 +43,7 @@ export function PhotoPosition({file, onContinue}: {file: File; onContinue: Conti
         setResult(recognition);
       }
     }).catch(failure => { if (active) setError(errorText(failure)); });
-    return () => { active = false; URL.revokeObjectURL(url); };
+    return () => { active = false; if (typeof file !== "string") URL.revokeObjectURL(url); };
   }, [file, attempt]);
   return <>
     {imageUrl && !result && <div className="source-photo"><img key={imageUrl} src={imageUrl} alt={t("Imported chess position")} onError={event => {event.currentTarget.hidden = true;}} /></div>}
