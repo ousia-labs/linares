@@ -1,0 +1,47 @@
+.phone-content { display:contents }
+.mast .gear { margin-left:auto }
+.coal .mast .gear {
+  color:#fffef6; filter:drop-shadow(0 1px 2px #111c);
+}
+.ink .mast .gear { background:var(--paper) }
+
+.preferences .panel-title { margin-bottom:3.75cqw }
+.preferences .panel-body { padding-bottom:5.25cqw }
+.preferences fieldset { border:0; margin:0; min-width:0; padding:0 }
+.preferences .swatches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3.1cqw; padding-bottom:4.9cqw }
+.swatches legend { font-weight:550; letter-spacing:-.08cqw; padding:0; margin-bottom:2.45cqw }
+.swatch { padding:1.2cqw 1.2cqw 0 }
+.swatch,.preference-row { position:relative }
+.swatch,.preference-options label { cursor:pointer }
+.preferences input[type=radio] { cursor:pointer; position:absolute; inset:0; opacity:0; height:100%; margin:0; z-index:1 }
+.preferences label:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:1cqw }
+.swatch .board-art:before {
+  content:""; position:absolute; inset:-.95cqw; border:.43cqw solid transparent;
+  border-radius:1.55cqw 1cqw 1.4cqw 1.2cqw; pointer-events:none;
+}
+.swatch input:checked+.board-art:before { border-color:var(--accent); transform:rotate(-.45deg) }
+.swatch:hover input:not(:checked)+.board-art:before { border-color:var(--hair) }
+.swatch-name { display:flex; justify-content:center; gap:1.25cqw; align-items:center; color:var(--quiet); font-size:4cqw; margin:2.55cqw auto 0 }
+.swatch input:checked~.swatch-name { color:var(--accent); font-weight:620 }
+.pencil-tick { width:5.2cqw; height:4.7cqw; color:var(--accent); flex:none }
+.preference-row {
+  display:flex; align-items:center; width:100%; min-height:17.65cqw; gap:3.2cqw;
+  padding:1.6cqw .15cqw; font-size:4.45cqw; font-weight:510; text-align:left; letter-spacing:-.06cqw;
+}
+.preference-art { height:10cqw; width:10.7cqw; color:var(--fg) }
+.preference-value { margin-left:auto; color:var(--quiet); font-weight:400; font-size:4.14cqw; text-align:right }
+.preference-row .lucide { height:4.6cqw; width:4.6cqw; margin-left:-1.6cqw; color:var(--quiet) }
+.preference-row.connection { padding:4.5cqw 0 1.1cqw }
+.connection div { min-width:0; overflow-wrap:anywhere; line-height:1.3 }
+.connection small { display:block; font-size:3.65cqw; font-weight:400; color:var(--quiet); margin-top:.7cqw }
+.connection button { font-size:3.95cqw; font-weight:540; margin-left:auto; padding:2cqw .8cqw; min-height:11cqw; color:var(--accent) }
+.connection button:hover { text-decoration:underline; text-underline-offset:.8cqw }
+button.preference-row:hover:not(:disabled),.preference-options label:hover { color:var(--accent) }
+button.preference-row:disabled { opacity:.48 }
+.preference-options .preference-row { min-height:14.5cqw; padding-inline:1cqw; justify-content:space-between; font-weight:450 }
+.preference-options .preference-row:has(:checked) { color:var(--accent); font-weight:620 }
+.preference-options .pencil-tick { width:6cqw; height:5.3cqw }
+.ink .swatches legend,.ink .preference-row>span:first-of-type,.ink .connection div {
+  font:625 5.45cqw/1.05 var(--type);
+}
+.ink .connection small { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
