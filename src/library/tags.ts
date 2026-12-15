@@ -20,12 +20,14 @@ export function toggleTag(tags: string[], tag: string): string[] {
   return tags.includes(tag) ? tags.filter(item => item !== tag) : addTag(tags, tag);
 }
 
-export function resolveTags(value: TagSelection, existing: string[]): string[] {
-  const added = value.draft.split(",").map((tag) => tag.trim()).filter(Boolean).map((tag) =>
-    existing.find((candidate) => candidate.toLowerCase() === tag.toLowerCase()) ?? tag,
-  );
-  const tags = [...new Set([...value.selected, ...added])];
-  if (tags.length > 8 || tags.some((tag) => !tag.trim() || [...tag].length > 32 || tag.trim() !== tag)) {
+export function resolveTags(value: TagSelection, existing: string[], t: Translate = source => source): string[] {
+  let tags = value.selected;
+  for (const draft of value.draft.split(",").map(tag => tag.trim()).filter(Boolean)) {
+    const key = draft.toLowerCase();
+    const tag = [...existing, ...tags].find(item => item.toLowerCase() === key || tagLabel(item, t).toLowerCase() === key);
+    tags = addTag(tags, tag ?? draft);
+  }
+  if (tags.filter(tag => !colorTags.includes(tag)).length > 8 || tags.some((tag) => !tag.trim() || [...tag].length > 32 || tag.trim() !== tag)) {
     throw new Error("Use up to 8 tags of 1-32 characters.");
   }
   return tags;

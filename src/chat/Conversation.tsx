@@ -7,7 +7,7 @@ import { MessageContent } from "./MessageContent";
 import { useTranslation } from "../i18n";
 import type { Variation } from "../board/variation";
 
-function ThinkingMark() {
+export function ThinkingMark() {
   return <svg className="thinking-mark" viewBox="0 0 128 128" aria-hidden="true">
     <g className="corner-tiles">
       <path d="M24 22h36v36H24z" />

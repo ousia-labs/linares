@@ -9,9 +9,9 @@ test("palette case studies capture the real app with isolated sample data", asyn
   await mockNative(page);
   await page.goto("/");
   await expect(page.locator(".position-row")).toHaveCount(4);
-  await expect(page.locator(".ios-app")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator(".ios-app")).toHaveCSS("background-color", "rgb(247, 246, 240)");
   await expect(page.locator(".home-footer .filled-button")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(page.locator(".board-thumbnail > .dark").first()).toHaveCSS("background-color", "rgb(95, 121, 95)");
+  await expect(page.locator(".board-thumbnail").first()).toHaveCSS("background-image", /green\.webp/);
   await page.screenshot({path: `${output}/library.png`});
 
   await position(page, "t3").click();
@@ -76,17 +76,16 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
     await page.getByRole("button", {name: "Close", exact: true}).click();
     await page.getByRole("button", {name: "Back to positions"}).click();
     await openSetupBoard(page);
-    await page.getByRole("button", {name: "Set up", exact: true}).click();
-    await page.getByRole("button", {name: "Remove piece", exact: true}).click();
+    await page.getByRole("button", {name: "Place pieces", exact: true}).click();
     await page.getByRole("button", {name: "Square a2", exact: true}).click();
     await noOverflow();
     await page.screenshot({path: `.local/screenshots/large-text-board-${width}.png`});
     await page.getByRole("button", {name: "Continue", exact: true}).click();
-    await page.getByRole("button", {name: "White to move", exact: true}).click();
-    await page.getByRole("checkbox", {name: "Position and orientation are correct"}).check();
+    await page.getByRole("button", {name: "No castling", exact: true}).click();
+    await page.getByRole("button", {name: "Confirm position", exact: true}).click();
     await noOverflow();
     await page.screenshot({path: `.local/screenshots/large-text-review-${width}.png`});
-    await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+    await page.getByRole("button", {name: "Save position", exact: true}).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("button", {name: "Explore starting position"})).toBeVisible();
   });
@@ -108,8 +107,8 @@ test("main controls have at least 44px touch targets without enlarging icons", a
   await checkTargets("dialog button, dialog .settings-choice-options label");
   await page.getByRole("button", {name: "Close", exact: true}).click();
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
-  await checkTargets(".mobile-header button, .board-toolbar button, .palette button, .setup-row button, .board-footer button");
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
+  await checkTargets(".setup-dialog .sheet-header button, .setup-panel .tools button, .palette button, .setup-footer button");
 });
 
 test("buttons suppress native blue tap flashes and retain visible keyboard focus", async ({page}) => {
@@ -136,7 +135,7 @@ test("buttons suppress native blue tap flashes and retain visible keyboard focus
   await checkTapHighlight();
   await page.getByRole("button", {name: "Close", exact: true}).click();
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
   await checkTapHighlight();
 });
 
@@ -202,9 +201,10 @@ for (const appearance of ["light", "dark"] as const) {
     await mockNative(page);
     await page.goto("/");
     const dark = appearance === "dark";
-    await expect(page.locator(".ios-app")).toHaveCSS("background-color", dark ? "rgb(44, 44, 44)" : "rgb(244, 244, 240)");
+    await expect(page.locator(".ios-app")).toHaveCSS("background-color", dark ? "rgb(37, 36, 34)" : "rgb(247, 246, 240)");
     await expect(page.locator(".mobile-header")).toHaveCSS("border-bottom-width", "0px");
-    await expect(page.locator(".position-open").first()).toHaveText("");
+    await expect(page.locator(".position-open").first()).toHaveText("Starting position");
+    await expect(page.locator(".position-open").nth(1)).toHaveText("Untitled position");
     await expect(page.locator(".home-footer button")).toHaveText("");
     const tags = page.locator(".tag-filters");
     expect(await tags.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
@@ -218,7 +218,7 @@ for (const appearance of ["light", "dark"] as const) {
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole("button", {name: "New position", exact: true})).toBeFocused();
     await position(page, "t1").click();
-    await expect(page.locator(".position-marker .board-thumbnail")).toHaveCSS("width", "176px");
+    await expect(page.locator(".position-marker .board-thumbnail")).toHaveCSS("width", "254px");
     await expect(page.locator(".chat-view > .position-marker")).toBeInViewport();
     await expect(page.locator(".timeline .position-marker")).toHaveCount(0);
     await expect(page.locator(".position-context, .message-byline, .mobile-header h1")).toHaveCount(0);

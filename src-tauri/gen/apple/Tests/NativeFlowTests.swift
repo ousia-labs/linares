@@ -65,7 +65,8 @@ import ImageIO
         do {
             try await click("New position")
             try await click("Set up position")
-            try await click("Start new analysis")
+            try await click("Continue")
+            try await click("Save position")
             try await waitFor("!!document.querySelector('[aria-label=\"Explore starting position\"]')")
             let saved = try unwrap(try await invoke("bootstrap") as? [String: Any])
             created = (saved["threads"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }.first { !previous.contains($0) }
@@ -94,6 +95,7 @@ import ImageIO
             XCTAssertEqual(board, "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
             let detail = try unwrap(try await invoke("get_thread", ["id": id]) as? [String: Any])
             XCTAssertEqual((detail["messages"] as? [Any])?.count, 0)
+            XCTAssertEqual((detail["thread"] as? [String: Any])?["tags"] as? [String], ["White"])
             XCTAssertEqual((detail["thread"] as? [String: Any])?["initialFen"] as? String, start)
             try await click("Close board")
             try await click("Back to positions")
@@ -136,7 +138,7 @@ import ImageIO
             let mode = style == .dark ? "dark" : "light"
             try await waitFor("window.__LINARES_PLATFORM__ === 'ios' && document.documentElement.dataset.appearance === '\(mode)'")
             let background = try await js("return getComputedStyle(document.querySelector('.ios-app')).backgroundColor") as? String
-            XCTAssertEqual(background, style == .dark ? "rgb(44, 44, 44)" : "rgb(244, 244, 240)")
+            XCTAssertEqual(background, style == .dark ? "rgb(37, 36, 34)" : "rgb(247, 246, 240)")
             XCTAssertEqual(web.backgroundColor?.resolvedColor(with: web.traitCollection), UIColor(named: "LaunchCanvas")?.resolvedColor(with: web.traitCollection))
             _ = try await invoke("set_appearance", ["dark": style != .dark])
             XCTAssertEqual(window.overrideUserInterfaceStyle, style)
@@ -161,13 +163,17 @@ import ImageIO
         let reactSplashCount = try await js("return document.querySelectorAll('.launch-splash').length") as? Int
         XCTAssertEqual(reactSplashCount, 0)
         XCTAssertFalse(web.subviews.contains { $0.accessibilityIdentifier == "launch-splash" })
-        let thread = try unwrap(try await invoke("create_thread", ["fen": start, "tags": ["iOS native test"], "playerSide": "black"]) as? [String: Any])
+        let thread = try unwrap(try await invoke("create_thread", ["fen": start, "title": "Endgame", "tags": ["Black", "iOS native test"], "playerSide": "black"]) as? [String: Any])
         let id = try unwrap(thread["id"] as? String)
         do {
+            XCTAssertEqual(thread["title"] as? String, "Endgame")
             let line = try unwrap(try await invoke("save_variation", ["threadId": id, "fen": start, "moves": ["e2e4", "e7e5"]]) as? [String: Any])
+            _ = try await invoke("update_thread", ["id": id, "title": "Renamed endgame"])
             _ = try await invoke("update_thread", ["id": id, "tags": ["native persistence"]])
             let detail = try unwrap(try await invoke("get_thread", ["id": id]) as? [String: Any])
+            XCTAssertEqual((detail["thread"] as? [String: Any])?["title"] as? String, "Renamed endgame")
             XCTAssertEqual((detail["thread"] as? [String: Any])?["playerSide"] as? String, "black")
+            XCTAssertEqual((detail["thread"] as? [String: Any])?["tags"] as? [String], ["native persistence"])
             XCTAssertEqual((detail["messages"] as? [Any])?.count, 0)
             XCTAssertEqual((detail["thread"] as? [String: Any])?["initialFen"] as? String, start)
             let lines = try unwrap(try await invoke("list_variations", ["threadId": id]) as? [[String: Any]])
@@ -266,13 +272,14 @@ import ImageIO
                 """, ["image": data.base64EncodedString(), "name": name, "mimeType": mimeType])
             try await waitFor("!!document.querySelector('[data-testid=\"photo-board\"]')")
             if mimeType.isEmpty {
-                try await waitFor("!!document.querySelector('.source-photo img[src^=\"data:image/jpeg;base64,\"]')?.naturalWidth")
+                try await waitFor("!!document.querySelector('.compare-photo img[src^=\"data:image/jpeg;base64,\"]')?.naturalWidth")
             }
-            let blocked = try await js("return [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Start new analysis').disabled") as? Bool
+            let blocked = try await js("return !document.querySelector('.position-actions')") as? Bool
             XCTAssertEqual(blocked, true)
             try await click("White to move")
-            _ = try await js("document.querySelector('.photo-confirm input').click()")
-            try await click("Start new analysis")
+            try await click("No castling")
+            try await click("Confirm position")
+            try await click("Save position")
             try await waitFor("!!document.querySelector('[aria-label=\"Explore starting position\"]')")
             let saved = try unwrap(try await invoke("bootstrap") as? [String: Any])
             let thread = try unwrap((saved["threads"] as? [[String: Any]] ?? []).first { !previous.contains($0["id"] as? String ?? "") })

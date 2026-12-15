@@ -47,7 +47,7 @@ for (const platform of ["ios", "android"]) for (const appearance of ["light", "d
     for (const mode of [appearance, saved, appearance]) {
       await page.emulateMedia({colorScheme: mode});
       await expect(page.locator("html")).toHaveAttribute("data-appearance", mode);
-      await expect(page.locator(".ios-app")).toHaveCSS("background-color", mode === "dark" ? "rgb(44, 44, 44)" : "rgb(244, 244, 240)");
+      await expect(page.locator(".ios-app")).toHaveCSS("background-color", mode === "dark" ? "rgb(37, 36, 34)" : "rgb(247, 246, 240)");
     }
     await page.reload();
     await expect(page.getByRole("button", {name: "New position", exact: true})).toBeEnabled();
@@ -101,8 +101,9 @@ for (const [code, name] of [["es", "Español"], ["ca", "Català"], ["de", "Deuts
     const colours = sheet.locator(".board-colour-option");
     await expect(colours).toHaveCount(2);
     expect(await colours.allTextContents()).toEqual(["", ""]);
-    await expect(colours.nth(0)).toHaveCSS("background-color", "rgb(95, 121, 95)");
-    await expect(colours.nth(1)).toHaveCSS("background-color", "rgb(0, 122, 145)");
+    await expect(colours.nth(0)).toHaveCSS("background-image", /green\.webp/);
+    await expect(colours.nth(1)).toHaveCSS("background-image", /blue\.webp/);
+    await expect(colours.first().locator(".drawn-piece")).toHaveCount(5);
     await sheet.getByRole("radio", {name: copy["Blue"], exact: true}).click();
     await expect(sheet.getByRole("radio", {name: copy["Blue"], exact: true})).toBeChecked();
     for (const width of [320, 430]) {
@@ -113,24 +114,26 @@ for (const [code, name] of [["es", "Español"], ["ca", "Català"], ["de", "Deuts
       }
     }
     await sheet.getByRole("button", {name: copy["Close"], exact: true}).click();
+    const filters = page.getByRole("group", {name: copy["Filter by tags"]});
+    await expect(filters.getByRole("button", {name: copy["White"], exact: true})).toBeVisible();
+    await expect(filters.getByRole("button", {name: copy["Black"], exact: true})).toHaveCount(0);
     await page.getByRole("button", {name: copy["New position"], exact: true}).click();
     await page.getByRole("button", {name: copy["Set up position"], exact: true}).click();
-    await page.getByRole("button", {name: copy["Set up"], exact: true}).click();
-    await page.getByRole("button", {name: copy["Clear board"], exact: true}).click();
-    await page.getByRole("button", {name: copy["Play"], exact: true}).click();
-    await expect(page.getByRole("alert")).toContainText(copy["Invalid FEN: missing white king"]);
-    await page.getByRole("button", {name: copy["Starting position"], exact: true}).click();
-    await expect(page.getByRole("button", {name: copy["Start new analysis"], exact: true})).toBeVisible();
-    await page.getByRole("button", {name: copy["Remove piece"], exact: true}).click();
+    const tap = (key: keyof typeof copy) => page.getByRole("button", {name: copy[key], exact: true}).click();
+    await tap("Place pieces");
+    await tap("Clear board");
+    await tap("Play moves");
+    await expect(page.getByText(copy["Draft"], {exact: true})).toBeVisible();
+    await tap("Place pieces");
+    await tap("Starting position");
+    await expect(page.getByRole("button", {name: copy["White to move"]})).toBeVisible();
     await page.getByRole("button", {name: copy["Square {square}"].replace("{square}", "a2"), exact: true}).click();
-    await page.getByRole("button", {name: copy["Play"], exact: true}).click();
-    await page.getByRole("button", {name: copy["Continue"], exact: true}).click();
-    await page.getByRole("button", {name: copy["White to move"], exact: true}).click();
-    const castling = page.getByRole("group", {name: copy["Castling: select all that apply"], exact: true});
-    await expect(castling.getByRole("checkbox")).toHaveCount(4);
-    await expect(castling.locator("input:checked")).toHaveCount(0);
-    await page.getByRole("checkbox", {name: copy["Position and orientation are correct"]}).check();
-    await page.getByRole("button", {name: copy["Start new analysis"], exact: true}).click();
+    await tap("Play moves");
+    await tap("Continue");
+    await expect(page.locator(".rook-choice[aria-pressed=true]")).toHaveCount(4);
+    await tap("No castling");
+    await tap("Confirm position");
+    await tap("Save position");
     await page.getByRole("button", {name: copy["Back to positions"], exact: true}).click();
     await page.locator(".position-open").first().click({button: "right"});
     await page.getByRole("textbox", {name: copy["New tag"]}).fill("Club night");

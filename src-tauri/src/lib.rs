@@ -128,11 +128,12 @@ fn create_thread(
     fen: String,
     tags: Option<Vec<String>>,
     player_side: store::PlayerSide,
+    title: Option<String>,
 ) -> Result<store::Thread> {
     chess::position(&fen, &[])?;
     state
         .db()?
-        .create(&fen, tags.as_deref().unwrap_or_default(), player_side)
+        .create(&fen, tags.as_deref().unwrap_or_default(), player_side, title.as_deref().unwrap_or_default())
 }
 #[tauri::command]
 fn get_thread(state: State<AppState>, id: String) -> Result<store::ThreadDetail> {
@@ -155,8 +156,9 @@ fn update_thread(
     state: State<AppState>,
     id: String,
     tags: Option<Vec<String>>,
+    title: Option<String>,
 ) -> Result<()> {
-    state.db()?.update(&id, tags.as_deref())
+    state.db()?.update(&id, tags.as_deref(), title.as_deref())
 }
 #[tauri::command]
 fn delete_thread(state: State<AppState>, id: String) -> Result<()> {

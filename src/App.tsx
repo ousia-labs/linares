@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Camera, ChevronLeft, Grid3X3, Image as ImageIcon, Minus, Plus, Settings as SettingsIcon, Trash2, X } from "lucide-react";
+import { ChevronLeft, Minus, Plus, Settings as SettingsIcon, X } from "lucide-react";
 import { call, isNative, errorText, type PlayerSide, type Thread } from "./api";
 import { EMPTY, START } from "./board/board";
 import { BoardFlow, type BoardView } from "./board/BoardFlow";
@@ -9,13 +9,16 @@ import { SettingsDialog } from "./settings/SettingsDialog";
 import { useSettings } from "./settings/useSettings";
 import { useAppearance } from "./settings/useAppearance";
 import { Dialog } from "./ui/Dialog";
-import { BoardThumbnail } from "./library/BoardThumbnail";
+import { PositionTitle } from "./library/PositionTitle";
+import { SourceIcon, SketchBin } from "./art/Sketches";
 import { PositionButton } from "./library/PositionButton";
 import { TagPicker } from "./library/TagPicker";
-import { matchesTags, recentTags, visibleTags } from "./library/positions";
+import { defaultTitle, matchesTags, recentTags, visibleTags } from "./library/positions";
+import { colorTags, tagLabel, toggleTag } from "./library/tags";
 import type { Variation } from "./board/variation";
 import { LanguageContext, translator } from "./i18n";
 import "./App.css";
+import "./charcoal.css";
 
 function App() {
   const [screen, setScreen] = useState<"home" | "analysis">("home");
@@ -34,9 +37,9 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [boardView, setBoardView] = useState<BoardView | null>(null);
   const [editThread, setEditThread] = useState<Thread | null>(null);
+  const [title, setTitle] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sideFilter, setSideFilter] = useState<PlayerSide | null>(null);
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
@@ -83,8 +86,8 @@ function App() {
     if (await conversation.select(id)) setScreen("analysis");
   }
 
-  async function createPosition(position: string, playerSide: PlayerSide) {
-    const thread = await call("create_thread", { fen: position, tags: [], playerSide });
+  async function createPosition(position: string, playerSide: PlayerSide, tags: string[], title: string) {
+    const thread = await call("create_thread", { fen: position, tags, playerSide, ...(title && {title}) });
     setThreads((current) => [thread, ...current]);
     clearFilters();
     previewScroll.current = null;
@@ -110,20 +113,31 @@ function App() {
     if (isNative && !loading) void call("finish_launch").catch((failure) => setError(errorText(failure)));
   }, [loading]);
 
-  const tags = useMemo(() => recentTags(threads), [threads]);
-  const shownTags = visibleTags(tags, selectedTags, tagsExpanded);
-  const bothSides = threads.some(thread => thread.playerSide !== threads[0].playerSide);
-  const filtering = !!selectedTags.length || sideFilter !== null;
+  const usedTags = useMemo(() => recentTags(threads), [threads]);
+  const customTags = usedTags.filter(tag => !colorTags.includes(tag));
+  const tags = [...colorTags, ...customTags];
+  const shownTags = [...colorTags.filter(tag => usedTags.includes(tag)), ...visibleTags(customTags, selectedTags, tagsExpanded)];
+  const tagStrip = useRef<HTMLDivElement>(null);
+  const lastSelection = useRef<string[]>([]);
+  useLayoutEffect(() => {
+    const activeTag = selectedTags.find(tag => !lastSelection.current.includes(tag)) ?? selectedTags[selectedTags.length - 1];
+    lastSelection.current = selectedTags;
+    const strip = tagStrip.current;
+    if (!strip || tagsExpanded) return;
+    const chip = strip.children[shownTags.indexOf(activeTag)];
+    if (!chip) strip.scrollLeft = 0;
+    else chip.scrollIntoView({block: "nearest", inline: "nearest"});
+  }, [selectedTags, tagsExpanded, screen, boardView]);
+  const filtering = !!selectedTags.length;
 
   function clearFilters() {
     setSelectedTags([]);
-    setSideFilter(null);
   }
 
   useEffect(() => {
-    setSelectedTags((current) => current.filter((tag) => tags.includes(tag)));
-    if (!bothSides) setSideFilter(null);
-  }, [tags, bothSides]);
+    setSelectedTags((current) => current.length ? current.filter(tag => usedTags.includes(tag)) : current);
+    if (customTags.length <= 5) setTagsExpanded(false);
+  }, [usedTags]);
 
   function openBoard(thread: Thread | null, position: string, imageFile?: File, variation?: Variation) {
     setError("");
@@ -156,16 +170,30 @@ function App() {
     openBoard(null, EMPTY, file);
   }
 
-  const filteredThreads = threads.filter(thread =>
-    (!sideFilter || thread.playerSide === sideFilter) && matchesTags(thread, selectedTags));
+  const filteredThreads = threads.filter(thread => matchesTags(thread, selectedTags));
   const canSend = isNative && analysisAvailable && auth.sharing && !!settings.model && !!active && !loading;
   const mobile = isNative && (platform === "android" || platform === "ios");
   const alert = error && <div className="error-banner" role="alert"><span>{t(error)}</span><button className="icon-button small" aria-label={t("Dismiss error")} onClick={() => setError("")}><X size={15} /></button></div>;
 
   function editPosition(thread: Thread) {
+    setTitle(thread.title ?? "");
     setEditThread(thread);
     setDeleteConfirm(false);
     setError("");
+  }
+
+  async function closeEditor() {
+    if (!editThread || saving) return;
+    if (title.trim() === (editThread.title ?? "")) { setEditThread(null); return; }
+    setSaving(true);
+    setError("");
+    try {
+      await call("update_thread", {id: editThread.id, title: title.trim()});
+      setThreads(current => current.map(item => item.id === editThread.id ? {...item, title: title.trim()} : item));
+      setEditThread(null);
+      await refresh();
+    } catch (failure) { setError(errorText(failure)); }
+    finally { setSaving(false); }
   }
 
   return (
@@ -178,17 +206,19 @@ function App() {
       </svg>
     </div>}
     <div className={`ios-app ${boardView ? "board-screen" : ""} ${composerFocused ? "keyboard-open" : ""}`} data-theme={settings.theme} inert={loading}>
-      {boardView ? <BoardFlow boardView={boardView} settings={settings} settingsPending={preferences.pending}
+      {boardView && <BoardFlow boardView={boardView} tags={tags} settings={settings} settingsPending={preferences.pending}
         analysisAvailable={analysisAvailable} busy={busy} alert={alert} onSettingsChange={preferences.update}
         onOpenSettings={() => setSettingsOpen(true)} onCreate={createPosition}
-        onClose={() => setBoardView(null)} onError={setError} /> : <>
+        onSources={() => {setBoardView(null); setNewOpen(true);}} onClose={() => {setError(""); setBoardView(null);}} onError={setError} />}
+      {(!boardView || (!boardView.thread && !boardView.imageFile)) && <>
       <header className={`mobile-header ${screen === "home" ? "home-header" : ""}`}>
         {screen !== "home" &&
           <button className="icon-button" aria-label={t("Back to positions")} title={t("Back to positions")} onClick={() => {setScreen("home"); setComposerFocused(false);}}><ChevronLeft size={24} /></button>
         }
         <button className="icon-button" title={t("Settings")} aria-label={t("Settings")} onClick={() => {setError(""); setSettingsOpen(true);}}><SettingsIcon size={20} /></button>
       </header>
-      {!editThread && !settingsOpen && alert}
+      <h1 className="screen-title">{screen === "home" ? t("Positions") : active?.title || t(defaultTitle(active?.initialFen))}</h1>
+      {!boardView && !editThread && !settingsOpen && !newOpen && alert}
 
       {screen === "analysis" && active ? (
         <Conversation active={active} messages={messages} question={question} setQuestion={setQuestion}
@@ -198,15 +228,11 @@ function App() {
       ) : (
         <>
         <section className="library-heading" aria-label={t("Position filters")}>
-          {(bothSides || !!tags.length) && <div className="tag-controls">
-            {tags.length > 5 && <button className="icon-button tag-expand" aria-label={t(tagsExpanded ? "Show fewer tags" : "Show all tags")} title={t(tagsExpanded ? "Show fewer tags" : "Show all tags")} aria-expanded={tagsExpanded} aria-controls="tag-filters" onClick={() => setTagsExpanded((value) => !value)}>{tagsExpanded ? <Minus size={18} /> : <Plus size={18} />}</button>}
-            <div className={`tag-filters ${tagsExpanded ? "expanded" : ""}`} id="tag-filters" role="group" aria-label={t("Filter by tags")}>
-              {bothSides && (["white", "black"] as const).map(side =>
-                <button key={side} className="tag-filter" aria-pressed={sideFilter === side}
-                  onClick={() => setSideFilter(current => current === side ? null : side)}>
-                  {side === "white" ? t("As White") : t("As Black")}
-                </button>)}
-              {shownTags.map((tag) => <button key={tag} className="tag-filter" aria-pressed={selectedTags.includes(tag)} onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}>{tag}</button>)}
+          {!!shownTags.length && <div className="tag-controls">
+            {customTags.length > 5 && <button className="icon-button tag-expand" aria-label={t(tagsExpanded ? "Show fewer tags" : "Show all tags")} title={t(tagsExpanded ? "Show fewer tags" : "Show all tags")} aria-expanded={tagsExpanded} aria-controls="tag-filters" onClick={() => setTagsExpanded((value) => !value)}>{tagsExpanded ? <Minus size={18} /> : <Plus size={18} />}</button>}
+            <div className={`tag-filters ${tagsExpanded ? "expanded" : ""}`} ref={tagStrip} id="tag-filters" role="group" aria-label={t("Filter by tags")}>
+              {shownTags.map(tag => <button key={tag} className="tag-filter" aria-pressed={selectedTags.includes(tag)}
+                onClick={() => setSelectedTags(current => toggleTag(current, tag))}>{tagLabel(tag, t)}</button>)}
             </div>
             <div className="tag-actions">
               {filtering && <button className="icon-button small" aria-label={t("Clear tag filters")} title={t("Clear tag filters")} onClick={clearFilters}><X size={16} /></button>}
@@ -237,17 +263,18 @@ function App() {
         <Dialog title="New position" onClose={() => setNewOpen(false)} className="action-sheet">
           {alert}
           <div className="new-position-actions">
-            {mobile && <button data-testid="take-photo" onClick={() => cameraInput.current?.click()}><span className="action-icon"><Camera size={21} /></span><span><strong>{t("Take photo")}</strong></span><ChevronLeft className="forward" size={18} /></button>}
-            <button onClick={() => imageInput.current?.click()}><span className="action-icon"><ImageIcon size={21} /></span><span><strong>{t("Photo library")}</strong></span><ChevronLeft className="forward" size={18} /></button>
-            <button onClick={() => openBoard(null, START)}><span className="action-icon"><Grid3X3 size={21} /></span><span><strong>{t("Set up position")}</strong></span><ChevronLeft className="forward" size={18} /></button>
+            {mobile && <button data-testid="take-photo" onClick={() => cameraInput.current?.click()}><span className="action-icon"><SourceIcon type="camera" /></span><span><strong>{t("Take photo")}</strong></span><ChevronLeft className="forward" size={18} /></button>}
+            <button onClick={() => imageInput.current?.click()}><span className="action-icon"><SourceIcon type="library" /></span><span><strong>{t("Photo library")}</strong></span><ChevronLeft className="forward" size={18} /></button>
+            <button onClick={() => openBoard(null, START)}><span className="action-icon"><SourceIcon type="setup" /></span><span><strong>{t("Set up position")}</strong></span><ChevronLeft className="forward" size={18} /></button>
           </div>
         </Dialog>
       )}
 
       {editThread && (
-        <Dialog title={deleteConfirm ? "Delete position" : "Position"} hideTitle className="position-dialog" dismissible={!saving} onClose={() => setEditThread(null)}>
+        <Dialog title={deleteConfirm ? "Delete position" : "Edit position"} className="position-dialog" dismissible={!saving} onClose={() => void closeEditor()}>
           {alert}
-          <div className="position-preview"><BoardThumbnail fen={editThread.initialFen} orientation={editThread.playerSide} id="editing-position" /></div>
+          <PositionTitle fen={editThread.initialFen} side={editThread.playerSide} title={title}
+            disabled={saving} onChange={deleteConfirm ? undefined : setTitle} />
           <div hidden={deleteConfirm}>
             <TagPicker value={editThread.tags} options={tags} disabled={saving} onChange={async (next) => {
               setSaving(true);
@@ -262,7 +289,7 @@ function App() {
               }
             }} />
             <footer className="position-actions">
-              <button type="button" className="danger-button wide" disabled={saving} onClick={() => {setError(""); setDeleteConfirm(true);}}><Trash2 size={16} />{t("Delete position")}</button>
+              <button type="button" className="danger-button wide" disabled={saving} onClick={() => {setError(""); setDeleteConfirm(true);}}><SketchBin />{t("Delete position")}</button>
             </footer>
           </div>
           {deleteConfirm && <div className="delete-position-confirmation">
@@ -285,7 +312,7 @@ function App() {
                 } finally {
                   setSaving(false);
                 }
-              }}><Trash2 size={16} />{t("Delete position")}</button>
+              }}><SketchBin />{t("Delete position")}</button>
             </footer>
           </div>}
         </Dialog>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { ChevronDown, Trash2 } from "lucide-react";
+import { SketchBin } from "../art/Sketches";
+import { ChevronDown } from "lucide-react";
 import { call, errorText, type SavedVariation } from "../api";
 import { parseVariation, type Variation } from "./variation";
 import { useTranslation } from "../i18n";
@@ -67,7 +68,7 @@ export function SavedVariations({ variations, onOpen }: {
           {savedLines.map(saved => <li key={saved.id}>
             <div className="saved-variation-row">
               <button className="saved-variation-preview" title={saved.variation?.label} disabled={busy} onClick={() => { if (onOpen(saved.variation)) { setVariationsOpen(false); setDeleteVariationId(null); } }}>{saved.variation?.label ?? t("Unavailable variation")}</button>
-              <button className="icon-button" title={t("Delete variation")} aria-label={t("Delete variation")} disabled={busy} onClick={() => setDeleteVariationId(saved.id)}><Trash2 size={18} /></button>
+              <button className="icon-button" title={t("Delete variation")} aria-label={t("Delete variation")} disabled={busy} onClick={() => setDeleteVariationId(saved.id)}><SketchBin /></button>
             </div>
             {deleteVariationId === saved.id && <div className="saved-variation-confirmation">
               <p>{t("Delete this saved variation?")}</p>

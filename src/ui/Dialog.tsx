@@ -2,11 +2,12 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronLeft, X } from "lucide-react";
 import { useTranslation } from "../i18n";
 
-export function Dialog({ title, children, onClose, onBack, className = "", hideTitle = false, dismissible = true }: {
+export function Dialog({ title, children, onClose, onBack, backLabel = "Back to settings", className = "", hideTitle = false, dismissible = true }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   onBack?: () => void;
+  backLabel?: string;
   className?: string;
   hideTitle?: boolean;
   dismissible?: boolean;
@@ -77,7 +78,7 @@ export function Dialog({ title, children, onClose, onBack, className = "", hideT
         >
           <div className="sheet-grabber" aria-hidden="true" />
           <header className={`sheet-header${hideTitle ? " titleless" : ""}`}>
-            {onBack && <button className="icon-button sheet-back" aria-label={t("Back to settings")} onClick={onBack}><ChevronLeft size={22} /></button>}
+            {onBack && <button className="icon-button sheet-back" aria-label={t(backLabel)} onClick={onBack}><ChevronLeft size={22} /></button>}
             {!hideTitle && <h2 id={titleId}>{t(title)}</h2>}
             <button className="icon-button" disabled={!dismissible} aria-label={t("Close")} onClick={requestClose}>
               <X size={19} />

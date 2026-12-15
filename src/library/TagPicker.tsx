@@ -1,7 +1,7 @@
 import {useId, useRef, useState} from "react";
 import {Plus, X} from "lucide-react";
 import {errorText} from "../api";
-import {resolveTags, type TagSelection} from "./tags";
+import {resolveTags, tagLabel, toggleTag, type TagSelection} from "./tags";
 import {useTranslation} from "../i18n";
 
 interface Props {
@@ -9,12 +9,14 @@ interface Props {
   onChange: (value: string[]) => Promise<void>;
   options: string[];
   disabled?: boolean;
+  onDraft?: (draft: string) => void;
 }
 
-export function TagPicker({value, onChange, options, disabled}: Props) {
+export function TagPicker({value, onChange, options, disabled, onDraft}: Props) {
   const t = useTranslation();
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
+  function changeDraft(next: string) { setDraft(next); onDraft?.(next); }
   const pending = useRef(false);
   const id = useId();
   const existing = options.filter((tag) => !value.includes(tag));
@@ -23,9 +25,9 @@ export function TagPicker({value, onChange, options, disabled}: Props) {
     if (disabled || pending.current) return;
     pending.current = true;
     try {
-      const next = resolveTags(selection, options);
+      const next = resolveTags(selection, options, t);
       if (JSON.stringify(next) !== JSON.stringify(value)) await onChange(next);
-      if (clearDraft) setDraft("");
+      if (clearDraft) changeDraft("");
       setError("");
     } catch (failure) {
       setError(errorText(failure));
@@ -34,11 +36,20 @@ export function TagPicker({value, onChange, options, disabled}: Props) {
     }
   }
 
+  function tagButton(tag: string, selected: boolean) {
+    const label = tagLabel(tag, t);
+    const action = selected ? t("Remove tag {tag}", {tag: label}) : t("Add tag {tag}", {tag: label});
+    const Icon = selected ? X : Plus;
+    return <button type="button" className={selected ? "chosen-tag" : "suggested-tag"} key={tag}
+      aria-label={action} title={action} onClick={() => void commit({selected: toggleTag(value, tag), draft: ""})}>
+      <span>{label}</span><Icon size={14} aria-hidden="true" />
+    </button>;
+  }
+
   return <fieldset className="tag-picker" disabled={disabled} aria-label={t("Tags")} aria-busy={disabled}>
+    <h3>{t("Tags")}</h3>
     {!!value.length && <div className="chosen-tags" role="group" aria-label={t("Selected tags")}>
-      {value.map((tag) => <button type="button" className="chosen-tag" key={tag} aria-label={t("Remove tag {tag}", {tag})} title={t("Remove tag {tag}", {tag})} onClick={() => void commit({selected: value.filter(item => item !== tag), draft: ""})}>
-        <span>{tag}</span><X size={14} aria-hidden="true" />
-      </button>)}
+      {value.map(tag => tagButton(tag, true))}
     </div>}
     <div className="tag-entry">
       <input
@@ -50,7 +61,7 @@ export function TagPicker({value, onChange, options, disabled}: Props) {
         maxLength={271}
         enterKeyHint="done"
         autoCapitalize="none"
-        onChange={(event) => {setDraft(event.target.value); setError("");}}
+        onChange={(event) => {changeDraft(event.target.value); setError("");}}
         onKeyDown={(event) => {
           if ((event.key === "Enter" || event.key === ",") && !event.nativeEvent.isComposing) {
             event.preventDefault();
@@ -62,10 +73,9 @@ export function TagPicker({value, onChange, options, disabled}: Props) {
     </div>
     {error && <p id={id} className="inline-error" role="alert">{t(error)}</p>}
     {!!existing.length && <div className="tag-options">
+      <h3>{t("Suggested tags")}</h3>
       <div className="tag-option-group" role="group" aria-label={t("Suggested tags")}>
-        {existing.map((tag) => <button type="button" className="suggested-tag" key={tag} aria-label={t("Add tag {tag}", {tag})} title={t("Add tag {tag}", {tag})} onClick={() => void commit({selected: [...value, tag], draft: ""})}>
-          <span>{tag}</span><Plus size={14} aria-hidden="true" />
-        </button>)}
+        {existing.map(tag => tagButton(tag, false))}
       </div>
     </div>}
   </fieldset>;

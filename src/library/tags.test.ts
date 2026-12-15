@@ -8,6 +8,9 @@ describe("tag selection", () => {
   it("reuses an existing spelling when a tag is typed with different casing", () => {
     expect(resolveTags({selected: [], draft: "club night, CLUB NIGHT"}, ["Club night"])).toEqual(["Club night"]);
   });
+  it("preserves the first spelling in a new position before its tags exist in storage", () => {
+    expect(resolveTags({selected: ["Club"], draft: "club, League, LEAGUE"}, [])).toEqual(["Club", "League"]);
+  });
   it("does not select any existing tag without an explicit selection or draft", () => {
     expect(resolveTags({selected: [], draft: ""}, ["Tournament", "Club"])).toEqual([]);
     expect(resolveTags({selected: ["Club"], draft: "Final round"}, [])).toEqual(["Club", "Final round"]);

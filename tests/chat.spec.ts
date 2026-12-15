@@ -89,6 +89,7 @@ test("playable chat variations are read-only until a new analysis is explicitly 
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await page.getByRole("button", {name: "2. Nf3", exact: true}).click();
   await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".message")).toHaveCount(0);
   await expect(page.getByLabel("Message", {exact: true})).toHaveValue("");
   await page.getByRole("button", {name: "Explore starting position"}).click();
@@ -159,13 +160,15 @@ test("chat coordinates sit outside the centered board at phone and desktop sizes
   await page.goto("/");
   await expect(page.locator(".board-ranks, .board-files")).toHaveCount(0);
   await position(page, "t1").click();
-  for (const [width, height] of [[320, 844], [390, 844], [390, 480], [1440, 960]]) {
+  for (const [width, height, size] of [[320, 844, 254], [390, 844, 254], [390, 480, 180], [390, 400, 150], [1440, 960, 254]]) {
     await page.setViewportSize({width, height});
-    const board = (await page.locator(".position-marker .board-thumbnail").boundingBox())!;
-    expect(board.width).toBe(176);
+    const thumbnail = page.locator(".position-marker .board-thumbnail");
+    await expect(thumbnail).toHaveCSS("width", size + "px");
+    const board = (await thumbnail.boundingBox())!;
+    expect(board.height).toBe(size);
     expect(board.x + board.width / 2).toBe(width / 2);
     await expectBoardCoordinates(page, board);
-    await expect(page.getByLabel("Message", {exact: true})).toBeInViewport();
+    await expect(page.getByLabel("Message", {exact: true})).toBeInViewport({ratio: 1});
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({path: `.local/screenshots/chat-coordinates-${width}-${height}.png`});
   }
@@ -189,7 +192,14 @@ for (const appearance of ["light", "dark"] as const) {
       await page.getByRole("button", {name: "Settings", exact: true}).click();
       await page.getByRole("radio", {name: colour, exact: true}).check();
       await page.getByRole("button", {name: "Close", exact: true}).click();
-      const boardColour = await page.locator(".position-marker .dark").first().evaluate(element => getComputedStyle(element).backgroundColor);
+      const boardColour = await page.locator(".position-marker").evaluate(element => {
+        const swatch = element.appendChild(document.createElement("i"));
+        swatch.style.color = "var(--board-dark)";
+        const colour = getComputedStyle(swatch).color;
+        swatch.remove();
+        return colour;
+      });
+      await expect(page.locator(".position-marker .board-thumbnail")).toHaveCSS("background-image", new RegExp(colour.toLowerCase()));
       await expect(mark.locator(".corner-accent")).toHaveCSS("fill", boardColour);
       let firstFrame: Buffer | undefined;
       for (const [time, centers] of [
@@ -216,7 +226,12 @@ for (const appearance of ["light", "dark"] as const) {
           const point = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix);
           return [Math.round(point.x), Math.round(point.y)];
         }))).toEqual(centers);
-        const frame = await mark.screenshot({path: `.local/screenshots/thinking-${appearance}-${colour}-${time}.png`});
+        // Isolate the SVG for exact pixel comparisons. Chrome dithers the
+        // paper, and subpixel layout can include a 1px strip outside the SVG.
+        const frame = await mark.screenshot({
+          style: ".thinking-mark { background: var(--canvas); outline: 2px solid var(--canvas); }",
+          path: `.local/screenshots/thinking-${appearance}-${colour}-${time}.png`,
+        });
         if (time === 0) firstFrame = frame;
         else if (time === 12800) expect(frame.equals(firstFrame!)).toBe(true);
         else expect(frame.equals(firstFrame!)).toBe(false);
@@ -243,7 +258,8 @@ test("iOS saves positions without starting a chat request", async ({page}) => {
   await page.goto("/");
   await expect(page.locator(".ios-app")).toHaveCSS("height", "874px");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.getByLabel("Message", {exact: true})).toBeEnabled();
   await expect(page.getByLabel("Message", {exact: true})).toHaveAttribute("placeholder", "Ask about this position");
   const calls = await page.evaluate(() => (window as any).ipcCalls);

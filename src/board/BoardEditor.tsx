@@ -1,21 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { Chessboard, defaultPieces } from "react-chessboard";
-import {
-  ArrowDownUp,
-  Undo2,
-  Redo2,
-  RotateCcw,
-  Eraser,
-  X,
-  Pencil,
-  MousePointer2,
-  ChevronLeft,
-  ChevronRight,
-  Lightbulb,
-  Save,
-  Check,
-} from "lucide-react";
+import { Chessboard } from "react-chessboard";
+import { ArrowDownUp, Undo2, Redo2, RotateCcw, X, ChevronLeft, ChevronRight, ClipboardPaste, Check } from "lucide-react";
+import { Piece, illustratedBoard } from "../art/Pieces";
+import { SketchBulb } from "../art/Sketches";
+import { append, playable, previewFen, startTrack, toggleTurn, type Track } from "./setup";
 import { EMPTY, START, PIECES, NAMES, place, validFen } from "./board";
 import { errorText, type PlayerSide } from "../api";
 import { SavedVariations, useSavedVariations } from "./SavedVariations";
@@ -24,15 +13,12 @@ import { useTranslation } from "../i18n";
 import { BestMoveHint, EvaluationBar, useBoardAnalysis } from "./BoardAnalysis";
 import { BoardCoordinates } from "./BoardCoordinates";
 
-type BoardPosition = { fen: string; requiresReview: boolean; label?: string; uci?: string };
-
 interface Props {
   fen: string;
   orientation: PlayerSide;
   onFlip: () => void;
   onChange: (fen: string) => void;
-  onEditing: (editing: boolean) => void;
-  onDraftChange?: (fen: string, requiresReview: boolean) => void;
+  onContinue?: (position: string, requiresReview: boolean, played: string[]) => void;
   variation?: Variation;
   threadId?: string;
   allowSetup?: boolean;
@@ -41,16 +27,25 @@ interface Props {
   onToggleBestMove?: () => void;
 }
 
-export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onDraftChange, variation, threadId, allowSetup = true, showBestMove = false, bestMoveAvailable = false, onToggleBestMove }: Props) {
+export function BoardEditor({ fen, orientation, onFlip, onChange, onContinue, variation, threadId, allowSetup = true, showBestMove = false, bestMoveAvailable = false, onToggleBestMove }: Props) {
   const t = useTranslation();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<BoardPosition>({fen, requiresReview: false});
-  const [brush, setBrush] = useState<string | null>("wP");
+  const [draft, setDraft] = useState<Track>(() => startTrack(fen));
+  const [input, setInput] = useState<string | null>(null);
+  const pasting = input !== null;
+  const pasted = input && previewFen(input);
+  const [brush, setBrush] = useState("wP");
   const [selected, setSelected] = useState<string | null>(null);
-  const [history, setHistory] = useState<{positions: BoardPosition[]; index: number}>(() => ({
+  const [history, setHistory] = useState<Track>(() => ({
     positions: variation?.positions.map((fen, index) => ({fen, requiresReview: false, ...variation.moves[index - 1]})) ?? [{fen, requiresReview: false}],
     index: 0,
   }));
+  const moves = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = moves.current;
+    const active = node?.querySelector<HTMLElement>("[aria-current]");
+    if (node && active) node.scrollLeft += active.getBoundingClientRect().left - node.getBoundingClientRect().left - (node.clientWidth - active.offsetWidth) / 2;
+  }, [history, editing]);
   const requiresReview = history.positions[history.index].requiresReview;
   const [error, setError] = useState("");
   const variations = useSavedVariations(threadId, setError);
@@ -62,10 +57,12 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
   useEffect(() => {
     setSelected(null);
   }, [fen]);
-  const shown = editing ? draft.fen : fen;
-  const shownRequiresReview = editing ? draft.requiresReview : requiresReview;
-  useEffect(() => { onDraftChange?.(shown, shownRequiresReview); }, [shown, shownRequiresReview, onDraftChange]);
+  const current = draft.positions[draft.index];
+  const incomplete = !previewFen(current.fen);
+  const shown = pasted || (editing ? current.fen : fen);
   const turn = shown.split(" ")[1];
+  const empty = shown.split(" ")[0] === EMPTY.split(" ")[0];
+  const track = editing ? draft : history;
   let lineStart = history.index;
   while (lineStart > 0 && history.positions[lineStart].label) lineStart--;
   let lineEnd = history.index;
@@ -86,31 +83,34 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
     return true;
   }
 
-  function edit(value: boolean) {
-    setEditing(value);
-    onEditing(value);
-    setDraft({fen, requiresReview});
+  function switchMode(placing: boolean) {
+    if (placing === editing) return;
+    if (placing) {
+      if (!incomplete && current.fen !== fen) setDraft(startTrack(fen, requiresReview));
+    } else if (!incomplete) {
+      setHistory(previous => append(previous, current));
+      onChange(current.fen);
+    }
+    setEditing(placing);
     setError("");
     setSelected(null);
   }
-  function commit(next: string, playedMove?: {label: string; uci: string}, needsReview = shownRequiresReview) {
+
+  function commit(next: string, playedMove?: {label: string; uci: string}, needsReview = !!playedMove && requiresReview) {
+    const clean = validFen(next);
     setError("");
-    try {
-      const clean = validFen(next);
-      onChange(clean);
-      if (clean !== fen || needsReview !== requiresReview) {
-        setHistory(current => ({positions: [...current.positions.slice(0, current.index + 1), {fen: clean, requiresReview: needsReview, ...playedMove}], index: current.index + 1}));
-      }
-      setEditing(false);
-      onEditing(false);
-      return true;
-    } catch (e) {
-      setError(errorText(e));
-      return false;
-    }
+    onChange(clean);
+    setHistory(previous => append(previous, {fen: clean, requiresReview: needsReview, ...playedMove}));
+    setSelected(null);
+    return true;
   }
   function jumpTo(index: number) {
-    if (busy || editing || !history.positions[index]) return;
+    if (busy || !track.positions[index]) return;
+    if (editing) {
+      setDraft({...draft, index});
+      setError("");
+      return;
+    }
     setError("");
     setSelected(null);
     setPromotion(null);
@@ -121,16 +121,32 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
       setError(errorText(e));
     }
   }
-  function updateDraft(next: string) {
-    setDraft(current => next === current.fen ? current : {fen: next, requiresReview: true});
+  function updateDraft(next: string, review = true) {
+    setDraft(previous => append(previous, {fen: next, requiresReview: review}));
+    setError("");
   }
-  function paint(square: string, piece = brush, from?: string) {
+  function paint(square: string, piece: string | null = brush, from?: string) {
     try {
-      updateDraft(place(draft.fen, square, piece, from));
-      setError("");
-    } catch (e) {
-      setError(errorText(e));
-    }
+      const game = new Chess(current.fen, {skipValidation: true});
+      if (!from && game.get(square as Square)) piece = null;
+      if (piece?.[1] === "P" && /[18]$/.test(square)) throw new Error("Pawns belong on ranks 2 through 7.");
+      const king = piece?.[1] === "K" ? game.findPiece({color: piece[0] === "w" ? "w" : "b", type: "k"})[0] : undefined;
+      updateDraft(place(current.fen, square, piece, from ?? king));
+    } catch (e) { setError(errorText(e)); }
+  }
+  function loadFen() {
+    try {
+      const next = playable(input ?? "");
+      if (editing) updateDraft(next, false);
+      else commit(next);
+      setInput(null);
+    } catch (failure) { setError(errorText(failure)); }
+  }
+  function proceed() {
+    try {
+      const played = shown === fen ? lineMoves.slice(0, history.index - lineStart) : [];
+      onContinue?.(playable(shown), editing ? current.requiresReview : requiresReview, played);
+    } catch (failure) { setError(errorText(failure)); }
   }
   function attempt(from: string, to: string, promotionPiece?: string): boolean {
     if (busy) return false;
@@ -186,63 +202,16 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
   }
   return (
     <>
-      {(allowSetup || !variation) && <div className="board-toolbar">
-        {allowSetup && <div className="segmented" aria-label={t("Board mode")}>
-          <button
-            className={!editing ? "active" : ""}
-            aria-pressed={!editing}
-            onClick={() => { if (editing) commit(draft.fen); }}
-          >
-            <MousePointer2 size={15} />
-            {t("Play")}
-          </button>
-          <button
-            className={editing ? "active" : ""}
-            aria-pressed={editing}
-            onClick={() => { if (!editing) edit(true); }}
-          >
-            <Pencil size={15} />
-            {t("Set up")}
-          </button>
-        </div>}
-        {allowSetup && <div className="tools">
-          <button
-            className="icon"
-            title={t("Undo move")}
-            aria-label={t("Undo move")}
-            disabled={busy || editing || history.index === 0}
-            onClick={() => jumpTo(history.index - 1)}
-          >
-            <Undo2 size={17} />
-          </button>
-          <button
-            className="icon"
-            title={t("Redo move")}
-            aria-label={t("Redo move")}
-            disabled={busy || editing || history.index === history.positions.length - 1}
-            onClick={() => jumpTo(history.index + 1)}
-          >
-            <Redo2 size={17} />
-          </button>
-          <button
-            className="icon"
-            title={t("Flip board")}
-            aria-label={t("Flip board")}
-            onClick={onFlip}
-          >
-            <ArrowDownUp size={17} />
-          </button>
-          <button
-            className="icon"
-            title={t("Starting position")}
-            aria-label={t("Starting position")}
-            disabled={busy}
-            onClick={() => (editing ? setDraft({fen: START, requiresReview: false}) : commit(START, undefined, false))}
-          >
-            <RotateCcw size={17} />
-          </button>
-        </div>}
-        {!allowSetup && !variation && <button
+      {allowSetup && <div className="setup-modes" role="group" aria-label={t("Board mode")}>
+        {[false, true].map(placing => {
+          const label = t(placing ? "Place pieces" : "Play moves");
+          return <button key={label} aria-label={label} disabled={pasting || !!promotion} aria-pressed={editing === placing} onClick={() => switchMode(placing)}>
+            {label}{placing && incomplete && <small>{t("Draft")}</small>}
+          </button>;
+        })}
+      </div>}
+      {!allowSetup && !variation && <div className="board-toolbar">
+        <button
           className="icon-button move-hint-toggle"
           title={t(showBestMove ? "Hide best move" : "Show best move")}
           aria-label={t(showBestMove ? "Hide best move" : "Show best move")}
@@ -250,13 +219,14 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
           disabled={!bestMoveAvailable || !onToggleBestMove}
           onClick={onToggleBestMove}
         >
-          <Lightbulb size={19} aria-hidden="true" />
-        </button>}
+          <SketchBulb />
+        </button>
       </div>}
       <div className={!allowSetup ? "evaluated-board" : undefined}>
       {!allowSetup && <BoardCoordinates orientation={orientation} />}
       <div
         className="board-frame"
+        inert={pasting}
         data-testid="chessboard"
         data-fen={shown}
         aria-label={t("Chess position")}
@@ -266,13 +236,9 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
             id: "position-board",
             position: shown,
             boardOrientation: orientation,
-            showNotation: allowSetup,
-            darkSquareStyle: { backgroundColor: "var(--board-dark)" },
-            lightSquareStyle: { backgroundColor: "var(--board-light)" },
-            darkSquareNotationStyle: { color: "var(--board-coordinate-dark)", fontSize: "11px" },
-            lightSquareNotationStyle: { color: "var(--board-coordinate-light)", fontSize: "11px" },
+            ...illustratedBoard,
             animationDurationInMs: 120,
-            allowDragging: !busy,
+            allowDragging: !busy && !promotion && !pasting,
             allowDragOffBoard: editing,
             allowDrawingArrows: !editing,
             onSquareClick: ({ square }) => click(square),
@@ -282,9 +248,7 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
                 if (targetSquare)
                   paint(targetSquare, piece.pieceType, sourceSquare);
                 else {
-                  const b = new Chess(draft.fen, { skipValidation: true });
-                  b.remove(sourceSquare as Square);
-                  updateDraft(b.fen());
+                  paint(sourceSquare, null);
                 }
                 return true;
               }
@@ -327,7 +291,7 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
                   setPromotion(null);
                 }}
               >
-                {defaultPieces[`${turn}${p}`]()}
+                <Piece code={turn + p} />
               </button>
             ))}
             <button
@@ -342,51 +306,56 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onEditing, onD
       </div>
       {!allowSetup && <EvaluationBar analysis={analysis} orientation={orientation} />}
       </div>
-      {!editing && line.length > 1 && <nav className="variation-controls" aria-label={t("Variation moves")}>
+      {!allowSetup && line.length > 1 && <nav className="variation-controls" aria-label={t("Variation moves")}>
         <div className="variation-navigation">
           <button className="icon-button" aria-label={t("Previous move")} title={t("Previous move")} disabled={busy || history.index === lineStart} onClick={() => jumpTo(history.index - 1)}><ChevronLeft size={22} /></button>
           <div className="variation-position">
             <output>{history.index - lineStart} / {line.length - 1}</output>
-            {threadId && <button className="icon-button" title={t(alreadySaved ? "Variation saved" : "Save variation")} aria-label={t(alreadySaved ? "Variation saved" : "Save variation")} disabled={busy || !variations.loaded || alreadySaved} onClick={() => void variations.save(line[0].fen, lineMoves)}>{alreadySaved ? <Check size={19} /> : <Save size={19} />}</button>}
+            {threadId && <button className="icon-button" title={t(alreadySaved ? "Variation saved" : "Save variation")} aria-label={t(alreadySaved ? "Variation saved" : "Save variation")} disabled={busy || !variations.loaded || alreadySaved} onClick={() => void variations.save(line[0].fen, lineMoves)}>{alreadySaved ? <Check size={19} /> : t("Save")}</button>}
           </div>
           <button className="icon-button" aria-label={t("Next move")} title={t("Next move")} disabled={busy || history.index === lineEnd} onClick={() => jumpTo(history.index + 1)}><ChevronRight size={22} /></button>
         </div>
-        <div className="variation-moves">
+        <div ref={moves} className="variation-moves">
           {line.map((position, index) => <button key={index} aria-current={lineStart + index === history.index ? "step" : undefined} disabled={busy} onClick={() => jumpTo(lineStart + index)}>{index === 0 ? t("Start") : position.label}</button>)}
         </div>
       </nav>}
-      {editing && (
-        <div className="setup-controls">
-          <div className="palette" aria-label={t("Piece palette")}>
-            {PIECES.map((p) => (
-              <button
-                key={p}
-                title={t(`${p[0] === "w" ? "White" : "Black"} ${NAMES[p[1]]}`)}
-                aria-label={t(`${p[0] === "w" ? "White" : "Black"} ${NAMES[p[1]]}`)}
-                aria-pressed={brush === p}
-                className={brush === p ? "selected" : ""}
-                onClick={() => setBrush(p)}
-              >
-                {defaultPieces[p]()}
-              </button>
-            ))}
-            <button
-              className={`palette-eraser${brush === null ? " selected" : ""}`}
-              title={t("Remove piece")}
-              aria-label={t("Remove piece")}
-              aria-pressed={brush === null}
-              onClick={() => setBrush(null)}
-            >
-              <Eraser size={20} />
-            </button>
-          </div>
-          <div className="setup-row">
-            <button className="text-button" onClick={() => updateDraft(EMPTY)}>
-              {t("Clear board")}
-            </button>
-          </div>
+      {allowSetup && <div className="setup-panel" inert={!!promotion}>
+        <div className="tools">
+          <button className="icon" aria-label={t("Flip board")} onClick={onFlip}><ArrowDownUp size={19} /></button>
+          {!editing && <button className="icon" aria-label={t("Starting position")} disabled={pasting || fen === START} onClick={() => commit(START)}><RotateCcw size={19} /></button>}
+          <button className="icon" aria-label={t("Undo move")} disabled={pasting || !track.index} onClick={() => jumpTo(track.index - 1)}><Undo2 size={19} /></button>
+          {editing && <button className="turn-toggle" disabled={pasting} onClick={() => {setDraft(toggleTurn); setError("");}}>
+            <i data-turn={turn} />{t(turn === "w" ? "White to move" : "Black to move")}
+          </button>}
+          <button className="icon" aria-label={t("Redo move")} disabled={pasting || track.index === track.positions.length - 1} onClick={() => jumpTo(track.index + 1)}><Redo2 size={19} /></button>
+          {editing && <button className="clear-board" disabled={pasting} aria-label={t(empty ? "Starting position" : "Clear board")}
+            onClick={() => {updateDraft(empty ? START : EMPTY, !empty); setBrush(empty ? "wP" : "wK");}}>
+            {t(empty ? "Reset" : "Clear")}
+          </button>}
         </div>
-      )}
+        <div className="setup-tools">
+          {pasting ? <textarea autoFocus value={input} rows={3} spellCheck={false} autoCapitalize="none" aria-label={t("Paste FEN")}
+            placeholder={t("Paste FEN")} onChange={event => {setInput(event.target.value); setError("");}} />
+          : editing ? <div className="palette" role="group" aria-label={t("Piece palette")}>
+            {PIECES.map(p => <button key={p} aria-pressed={brush === p}
+              aria-label={t(`${p[0] === "w" ? "White" : "Black"} ${NAMES[p[1]]}`)} onClick={() => setBrush(p)}>
+              <Piece code={p} />
+            </button>)}
+          </div> : line.length > 1 ? <nav ref={moves} className="variation-moves" aria-label={t("Variation moves")}>
+            {line.map((position, index) => <button key={index} aria-current={lineStart + index === history.index ? "step" : undefined}
+              onClick={() => jumpTo(lineStart + index)}>{index === 0 ? t("Start") : position.label}</button>)}
+          </nav> : <p>{t("Tap a piece, then its destination.")}</p>}
+        </div>
+        <div className="setup-footer">
+          {pasting ? <>
+            <button onClick={() => {setInput(null); setError("");}}>{t("Cancel")}</button>
+            <button className="filled-button" disabled={!input.trim()} onClick={loadFen}>{t("Load position")}</button>
+          </> : <>
+            <button onClick={() => {setSelected(null); setError(""); setInput("");}}><ClipboardPaste size={17} />{t("Paste FEN")}</button>
+            <button className="filled-button" onClick={proceed}>{t("Continue")}</button>
+          </>}
+        </div>
+      </div>}
       <SavedVariations variations={variations} onOpen={openVariation} />
       {error && (
         <p className="inline-error" role="alert">

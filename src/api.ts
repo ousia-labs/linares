@@ -5,6 +5,7 @@ import type { Recognition } from "./board/recognition";
 export const isNative = isTauri();
 export type PlayerSide = "white" | "black";
 export interface Thread {
+  title?: string;
   id: string;
   fen: string;
   initialFen: string;
@@ -118,9 +119,9 @@ export interface NativeCommands {
   bootstrap: { args: undefined; result: Bootstrap };
   set_appearance: { args: { dark: boolean }; result: void };
   finish_launch: { args: undefined; result: void };
-  create_thread: { args: { fen: string; tags: string[]; playerSide: PlayerSide }; result: Thread };
+  create_thread: { args: { fen: string; tags: string[]; playerSide: PlayerSide; title?: string }; result: Thread };
   get_thread: { args: { id: string }; result: ThreadDetail };
-  update_thread: { args: { id: string; tags: string[] }; result: void };
+  update_thread: { args: { id: string; tags?: string[]; title?: string }; result: void };
   delete_thread: { args: { id: string }; result: void };
   list_variations: { args: { threadId: string }; result: SavedVariation[] };
   save_variation: { args: { threadId: string; fen: string; moves: string[] }; result: SavedVariation };

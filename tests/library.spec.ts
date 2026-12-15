@@ -8,30 +8,76 @@ test("side filters combine with custom tags and reopening keeps the board perspe
   await page.getByRole("button", {name: "Flip board"}).click();
   await page.getByRole("button", {name: "Square e2", exact: true}).click();
   await page.getByRole("button", {name: "Square e4", exact: true}).click();
-  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await page.getByRole("button", {name: "Back to positions"}).click();
   const filters = page.getByRole("group", {name: "Filter by tags"});
-  await filters.getByRole("button", {name: "As Black"}).click();
+  await filters.getByRole("button", {name: "Black", exact: true}).click();
   await expect(page.locator(".position-row")).toHaveCount(1);
   const position = page.locator(".position-open").first();
   // e4 is the fourth file in the fourth row when Black is at the bottom.
-  await expect(position.locator(".board-thumbnail > span").nth(27).locator("svg")).toHaveCount(1);
+  await expect(position.locator(".board-thumbnail > span").nth(27).locator(".drawn-piece")).toHaveCount(1);
   await position.click({button: "right"});
-  await expect(page.locator(".position-preview .board-thumbnail > span").nth(27).locator("svg")).toHaveCount(1);
+  await expect(page.locator(".position-preview .board-thumbnail > span").nth(27).locator(".drawn-piece")).toHaveCount(1);
   await page.getByRole("button", {name: "Add tag Tournament", exact: true}).click();
   await page.getByRole("button", {name: "Close", exact: true}).click();
   await filters.getByRole("button", {name: "Tournament", exact: true}).click();
   await expect(page.locator(".position-row")).toHaveCount(1);
-  await filters.getByRole("button", {name: "As White"}).click();
+  await filters.getByRole("button", {name: "White", exact: true}).click();
   await expect(page.locator(".position-row")).toHaveCount(2);
-  await filters.getByRole("button", {name: "As Black"}).click();
+  await filters.getByRole("button", {name: "Black", exact: true}).click();
   await page.screenshot({path: ".local/screenshots/black-side-library.png"});
   await position.click();
   await expect(page.locator(".board-ranks span")).toHaveText([..."12345678"]);
-  await expect(page.locator(".position-marker .board-thumbnail > span").nth(27).locator("svg")).toHaveCount(1);
+  await expect(page.locator(".position-marker .board-thumbnail > span").nth(27).locator(".drawn-piece")).toHaveCount(1);
   await page.getByRole("button", {name: "Back to positions"}).click();
   await page.getByRole("button", {name: "Clear tag filters"}).click();
   await expect(page.locator(".position-row")).toHaveCount(5);
+});
+
+test("editable colour tags survive language changes and only filter by the saved tags", async ({page}) => {
+  await mockNative(page);
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto("/");
+  const filters = page.locator(".tag-filters");
+  await expect(filters.getByRole("button", {name: "Black", exact: true})).toHaveCount(0);
+  await filters.getByRole("button", {name: "White", exact: true}).click();
+  await expect(page.locator(".position-row")).toHaveCount(4);
+  await position(page, "t1").click({button: "right"});
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", {name: "Remove tag White", exact: true}).click();
+  await dialog.getByRole("button", {name: "Close", exact: true}).click();
+  await expect(position(page, "t1")).toHaveCount(0);
+  await filters.getByRole("button", {name: "White", exact: true}).click();
+  await position(page, "t1").click({button: "right"});
+  await expect(dialog.getByRole("button", {name: "Add tag White", exact: true})).toBeVisible();
+  await dialog.getByRole("button", {name: "Add tag Black", exact: true}).click();
+  await dialog.getByRole("button", {name: "Close", exact: true}).click();
+  await filters.getByRole("button", {name: "Black", exact: true}).click();
+  await expect(page.locator(".position-row")).toHaveCount(1);
+  await position(page, "t1").click();
+  await expect(page.locator(".board-files span")).toHaveText([..."abcdefgh"]);
+  await page.getByRole("button", {name: "Back to positions"}).click();
+
+  await page.getByRole("button", {name: "Settings", exact: true}).click();
+  await page.getByRole("button", {name: "Language: English", exact: true}).click();
+  await page.getByRole("radio", {name: "Español", exact: true}).click();
+  await page.getByRole("button", {name: "Cerrar", exact: true}).click();
+  await expect(filters.getByRole("button", {name: "Negras", exact: true})).toHaveAttribute("aria-pressed", "true");
+  await expect(filters.getByRole("button", {name: "Blancas", exact: true})).toBeVisible();
+  await page.screenshot({path: ".local/screenshots/colour-tags-es.png"});
+  await position(page, "t1").click({button: "right"});
+  await expect(dialog.getByRole("button", {name: "Quitar etiqueta Negras", exact: true})).toBeVisible();
+  await expect(dialog.getByRole("button", {name: "Quitar etiqueta Tournament", exact: true})).toBeVisible();
+  await page.screenshot({path: ".local/screenshots/colour-editor-es.png"});
+  await dialog.getByRole("button", {name: "Añadir etiqueta Blancas", exact: true}).click();
+  await expect(dialog.getByRole("button", {name: "Añadir etiqueta Negras", exact: true})).toBeVisible();
+  const input = dialog.getByRole("textbox", {name: "Nueva etiqueta"});
+  await input.fill("negras, Negras");
+  await input.press("Enter");
+  await expect(dialog.getByRole("button", {name: "Quitar etiqueta Negras", exact: true})).toHaveCount(1);
+  const last = await page.evaluate(() => (window as any).ipcCalls.findLast((call: any) => call.cmd === "update_thread"));
+  expect(last.args.tags).toEqual(["Black", "Geneva 2026", "Tournament"]);
 });
 
 test("tags save immediately and closing needs no confirmation or extra save", async ({page}) => {
@@ -68,7 +114,7 @@ test("tags save immediately and closing needs no confirmation or extra save", as
   await expect(page.getByRole("button", {name: "Add tag Tournament", exact: true})).toBeVisible();
   const updates = await page.evaluate(() => (window as any).ipcCalls.filter((c: any) => c.cmd === "update_thread"));
   expect(updates).toHaveLength(1);
-  expect(updates[0].args.tags).toEqual(["Geneva 2026"]);
+  expect(updates[0].args.tags).toEqual(["White", "Geneva 2026"]);
   await page.getByRole("textbox", {name: "New tag"}).fill("Not added");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -78,7 +124,7 @@ test("five recent tags expand in place, combine with AND and stay selected on co
   await mockNative(page);
   await page.goto("/");
   const filters = page.getByRole("group", {name: "Filter by tags"});
-  await expect(filters.getByRole("button")).toHaveCount(5);
+  await expect(filters.getByRole("button")).toHaveCount(6);
   const order = await filters.getByRole("button").allTextContents();
   await filters.getByRole("button", {name: "Tournament", exact: true}).click();
   await expect(page.locator(".position-row")).toHaveCount(2);
@@ -87,11 +133,11 @@ test("five recent tags expand in place, combine with AND and stay selected on co
   expect(await filters.getByRole("button").allTextContents()).toEqual(order);
   await page.getByRole("button", {name: "Clear tag filters"}).click();
   await page.getByRole("button", {name: "Show all tags"}).click();
-  await expect(filters.getByRole("button")).toHaveCount(7);
+  await expect(filters.getByRole("button")).toHaveCount(8);
   await filters.getByRole("button", {name: "Study", exact: true}).click();
   await page.getByRole("button", {name: "Show fewer tags"}).click();
   await expect(filters.getByRole("button", {name: "Study", exact: true})).toHaveAttribute("aria-pressed", "true");
-  await expect(filters.getByRole("button")).toHaveCount(6);
+  await expect(filters.getByRole("button")).toHaveCount(7);
   await expect(position(page, "t4")).toBeVisible();
   await filters.getByRole("button", {name: "Tournament", exact: true}).click();
   await expect(page.getByText("No matching positions")).toBeVisible();
@@ -100,7 +146,7 @@ test("five recent tags expand in place, combine with AND and stay selected on co
   await page.screenshot({path: ".local/screenshots/lucena-home.png"});
 });
 
-test("explicit creation starts an independent untagged analysis", async ({page}) => {
+test("explicit creation starts an independent analysis with only its default colour tag", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
   await page.getByRole("group", {name: "Filter by tags"}).getByRole("button", {name: "Geneva 2026", exact: true}).click();
@@ -128,10 +174,11 @@ test("explicit creation starts an independent untagged analysis", async ({page})
   await expect(page.getByRole("button", {name: "Tags", exact: true})).toHaveCount(0);
   await page.evaluate(() => {(window as any).failCreate = true;});
   await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.getByRole("alert")).toContainText("Could not save analysis");
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", /4P3/);
   await page.evaluate(() => {(window as any).failCreate = false;});
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".position-marker")).toHaveCount(1);
   await expect(page.locator(".message")).toHaveCount(0);
   await page.screenshot({path: ".local/screenshots/lucena-analysis.png"});
@@ -155,12 +202,14 @@ test("explicit creation starts an independent untagged analysis", async ({page})
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await expect(page.getByRole("button", {name: "Tags", exact: true})).toHaveCount(0);
   await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".message")).toHaveCount(0);
   await page.getByRole("button", {name: "Back to positions"}).click();
   await expect(page.locator(".position-row")).toHaveCount(6);
   await expect(page.locator(".position-row").first().locator(".position-tag")).toHaveCount(0);
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".message")).toHaveCount(0);
   await page.getByLabel("Message", {exact: true}).fill("Thanks");
   await page.getByRole("button", {name: "Send message"}).click();
@@ -169,8 +218,8 @@ test("explicit creation starts an independent untagged analysis", async ({page})
   const calls = await page.evaluate(() => (window as any).ipcCalls);
   const creates = calls.filter((call: any) => call.cmd === "create_thread");
   expect(creates).toHaveLength(4);
-  expect(creates[1].args.tags).toEqual([]);
-  expect(creates[2].args).toEqual({fen: start, tags: [], playerSide: "white"});
+  expect(creates[1].args.tags).toEqual(["White"]);
+  expect(creates[2].args).toEqual({fen: start, tags: ["White"], playerSide: "white"});
   expect(calls.filter((call: any) => call.cmd === "continue_position")).toHaveLength(0);
   expect(calls.filter((call: any) => call.cmd === "send_message")).toHaveLength(2);
 });
@@ -193,13 +242,15 @@ test.describe("overview long press", () => {
       return point;
     };
     await startHold();
-    const dialog = page.getByRole("dialog", {name: "Position", exact: true});
+    const dialog = page.getByRole("dialog", {name: "Edit position", exact: true});
     await expect(dialog).toBeVisible();
     await touch.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("heading")).toHaveCount(0);
+    await expect(dialog.getByRole("heading", {name: "Edit position"})).toBeVisible();
     await expect(dialog.getByRole("button", {name: "Close", exact: true})).not.toBeFocused();
     await expect(page.locator(".chat-view")).toHaveCount(0);
+    await expect(dialog.getByRole("button", {name: "Remove tag White", exact: true})).toBeVisible();
+    await expect(dialog.getByRole("button", {name: "Add tag Black", exact: true})).toBeVisible();
     await dialog.getByRole("button", {name: "Close", exact: true}).tap();
     await startHold();
     await touch.send("Input.dispatchTouchEvent", {type: "touchCancel", touchPoints: []});
@@ -228,13 +279,13 @@ test("position editing has a keyboard path and deletion is explicit, cancellable
   await position(page, "t1").focus();
   await page.keyboard.press("Shift+F10");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveAccessibleName("Position");
+  await expect(dialog).toHaveAccessibleName("Edit position");
   await expect(dialog.getByRole("group", {name: "Suggested tags"}).getByRole("button", {name: "Add tag Tournament", exact: true})).toHaveCount(0);
   await dialog.getByRole("textbox", {name: "New tag"}).fill("Unfinished draft");
   await dialog.getByRole("button", {name: "Delete position", exact: true}).click();
   await expect(dialog).toHaveAccessibleName("Delete position");
   await expect(dialog.getByText("Delete this position? Its discussion and saved variations will also be deleted.")).toBeVisible();
-  await expect(dialog.getByRole("heading")).toHaveCount(0);
+  await expect(dialog.getByRole("heading", {name: "Delete position"})).toBeVisible();
   await page.screenshot({path: ".local/screenshots/delete-position.png"});
   await dialog.getByRole("button", {name: "Cancel", exact: true}).click();
   await expect(dialog.getByRole("textbox", {name: "New tag"})).toHaveValue("Unfinished draft");
@@ -262,8 +313,8 @@ test("tag editing, error feedback, deletion and settings remain available", asyn
   await page.goto("/");
   await position(page, "t1").click({button: "right"});
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Title", {exact: true})).toHaveCount(0);
-  await expect(dialog.getByRole("heading")).toHaveCount(0);
+  await expect(dialog.getByLabel("Position title", {exact: true})).toBeVisible();
+  await expect(dialog.getByRole("heading", {name: "Edit position"})).toBeVisible();
   await dialog.getByRole("button", {name: "Remove tag Tournament", exact: true}).click();
   await page.evaluate(() => {(window as any).failUpdate = true;});
   await dialog.getByRole("button", {name: "Add tag Endgame", exact: true}).click();
@@ -280,7 +331,7 @@ test("tag editing, error feedback, deletion and settings remain available", asyn
   await expect(page.locator(".position-row")).toHaveCount(3);
   await page.getByRole("button", {name: "Settings", exact: true}).click();
   const settingsDialog = page.getByRole("dialog", {name: "Settings"});
-  await expect(settingsDialog.getByRole("heading", {name: "Settings", exact: true})).toHaveCount(0);
+  await expect(settingsDialog.getByRole("heading", {name: "Settings", exact: true})).toHaveCount(1);
   await expect(settingsDialog.getByRole("button", {name: "Close", exact: true})).not.toBeFocused();
   await expect(settingsDialog.getByText("Manage usage", {exact: true})).toHaveCount(0);
   await expect(settingsDialog.getByText("Reconnect ChatGPT", {exact: true})).toHaveCount(0);
@@ -291,22 +342,22 @@ test("tag editing, error feedback, deletion and settings remain available", asyn
   await expect(settingsDialog.getByRole("radio", {name: "Light", exact: true})).toHaveCount(1);
   await settingsDialog.getByRole("radio", {name: "Blue", exact: true}).click();
   await settingsDialog.getByRole("radio", {name: "Dark", exact: true}).click();
-  await expect(page.locator(".ios-app")).toHaveCSS("background-color", "rgb(44, 44, 44)");
+  await expect(page.locator(".ios-app")).toHaveCSS("background-color", "rgb(37, 36, 34)");
   await settingsDialog.getByRole("button", {name: "Model: Test model", exact: true}).click();
   const modelDialog = page.getByRole("dialog", {name: "Model"});
-  await expect(modelDialog.getByRole("heading")).toHaveCount(0);
-  await expect(modelDialog.locator(".sheet-header")).toHaveCSS("border-bottom-width", "0px");
+  await expect(modelDialog.getByRole("heading")).toHaveCount(1);
+  await expect(modelDialog.locator(".sheet-header")).toHaveCSS("border-bottom-width", "1px");
   await expect(modelDialog.getByRole("button", {name: "Close", exact: true})).not.toBeFocused();
   await expect(modelDialog.getByRole("radio", {name: "Test model", exact: true})).toHaveAttribute("aria-checked", "true");
   await modelDialog.getByRole("radio", {name: "Test model", exact: true}).click();
   await settingsDialog.getByRole("button", {name: "Language: English", exact: true}).click();
   const languageDialog = page.getByRole("dialog", {name: "Language"});
-  await expect(languageDialog.getByRole("heading")).toHaveCount(0);
-  await expect(languageDialog.locator(".sheet-header")).toHaveCSS("border-bottom-width", "0px");
+  await expect(languageDialog.getByRole("heading")).toHaveCount(1);
+  await expect(languageDialog.locator(".sheet-header")).toHaveCSS("border-bottom-width", "1px");
   await expect(languageDialog.getByRole("button", {name: "Close", exact: true})).not.toBeFocused();
   await languageDialog.getByRole("radio", {name: "Català", exact: true}).click();
   await expect.poll(async () => (await page.evaluate(() => (window as any).ipcCalls)).filter((call: any) => call.cmd === "save_settings").length).toBeGreaterThanOrEqual(3);
-  await expect(page.locator(".board-thumbnail > .dark").first()).toHaveCSS("background-color", "rgb(0, 122, 145)");
+  await expect(page.locator(".board-thumbnail").first()).toHaveCSS("background-image", /blue\.webp/);
   const translatedSettings = page.getByRole("dialog", {name: "Configuració"});
   await translatedSettings.getByRole("button", {name: "Tanca", exact: true}).click();
   await page.getByRole("button", {name: "Configuració", exact: true}).click();
@@ -319,43 +370,44 @@ test("tag editing, error feedback, deletion and settings remain available", asyn
   expect(calls.findLast((call: any) => call.cmd === "set_appearance").args.dark).toBe(true);
 });
 
-test("untagged analyses can select multiple existing tags and add several new ones from the overview", async ({page}) => {
+test("new analyses can select multiple existing tags and add several new ones from the overview", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await page.getByRole("button", {name: "Back to positions", exact: true}).click();
   await page.locator(".position-open").first().click({button: "right"});
   const existing = page.getByRole("group", {name: "Suggested tags"});
   const selected = page.getByRole("group", {name: "Selected tags"});
   const input = page.getByRole("textbox", {name: "New tag"});
   await expect(page.getByText("No tags", {exact: true})).toHaveCount(0);
-  await expect(selected).toHaveCount(0);
+  await expect(selected.getByRole("button", {name: "Remove tag White", exact: true})).toBeVisible();
   await existing.getByRole("button", {name: "Add tag Endgame", exact: true}).click();
   await existing.getByRole("button", {name: "Add tag Club night", exact: true}).click();
-  await expect(selected.getByRole("button")).toHaveCount(2);
+  await expect(selected.getByRole("button")).toHaveCount(3);
   await input.fill("Practice");
   await input.press("Enter");
   await input.fill("Blitz, Rapid");
   await page.getByRole("button", {name: "Add tag", exact: true}).click();
-  await expect(selected.getByRole("button")).toHaveCount(5);
+  await expect(selected.getByRole("button")).toHaveCount(6);
   await selected.getByRole("button", {name: "Remove tag Rapid", exact: true}).click();
   await input.fill("TOURN");
-  await expect(existing.getByRole("button")).toHaveCount(5);
+  await expect(existing.getByRole("button")).toHaveCount(6);
   await existing.getByRole("button", {name: "Add tag Tournament", exact: true}).click();
   await expect(input).toHaveValue("TOURN");
-  await expect(selected.getByRole("button")).toHaveCount(5);
+  await expect(selected.getByRole("button")).toHaveCount(6);
   await page.getByRole("button", {name: "Close", exact: true}).click();
   await page.locator(".position-open").first().click({button: "right"});
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(5);
+  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(6);
   await expect(dialog.getByRole("button", {name: "Remove tag Club night", exact: true})).toBeVisible();
   const calls = await page.evaluate(() => (window as any).ipcCalls);
-  expect(calls.find((call: any) => call.cmd === "create_thread").args.tags).toEqual([]);
-  expect(calls.findLast((call: any) => call.cmd === "update_thread").args.tags).toEqual(["Endgame", "Club night", "Practice", "Blitz", "Tournament"]);
+  expect(calls.find((call: any) => call.cmd === "create_thread").args.tags).toEqual(["White"]);
+  expect(calls.findLast((call: any) => call.cmd === "update_thread").args.tags).toEqual(["White", "Endgame", "Club night", "Practice", "Blitz", "Tournament"]);
 });
 
-test("Enter and comma save tags without closing the editor and no headings distinguish the chip groups", async ({page}) => {
+test("Enter and comma save tags without closing the editor and headings distinguish the chip groups", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
   await position(page, "t1").click({button: "right"});
@@ -365,16 +417,16 @@ test("Enter and comma save tags without closing the editor and no headings disti
   await input.fill("Practice");
   await input.press("Enter");
   await expect(dialog).toBeVisible();
-  await expect(selected.getByRole("button")).toHaveCount(3);
+  await expect(selected.getByRole("button")).toHaveCount(4);
   await input.fill("Blitz");
   await input.press(",");
   await expect(input).toHaveValue("");
   await dialog.getByRole("button", {name: "Add tag Endgame", exact: true}).click();
   await selected.getByRole("button", {name: "Remove tag Tournament", exact: true}).click();
-  await expect(dialog.locator("legend, .tag-option-label")).toHaveCount(0);
+  await expect(dialog.getByRole("heading", {name: "Suggested tags"})).toBeVisible();
   await expect(dialog.getByText("Existing", {exact: true})).toHaveCount(0);
-  await expect(dialog.locator(".chosen-tag .lucide-x")).toHaveCount(4);
-  await expect(dialog.locator(".suggested-tag .lucide-plus")).toHaveCount(5);
+  await expect(dialog.locator(".chosen-tag .lucide-x")).toHaveCount(5);
+  await expect(dialog.locator(".suggested-tag .lucide-plus")).toHaveCount(6);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({width, height: 844});
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -386,11 +438,11 @@ test("Enter and comma save tags without closing the editor and no headings disti
   await dialog.getByRole("button", {name: "Close", exact: true}).click();
   await expect(dialog).toHaveCount(0);
   await position(page, "t1").click({button: "right"});
-  await expect(selected.getByRole("button")).toHaveCount(5);
+  await expect(selected.getByRole("button")).toHaveCount(6);
   await expect(selected.getByRole("button", {name: "Remove tag Final round", exact: true})).toBeVisible();
   const calls = await page.evaluate(() => (window as any).ipcCalls);
   expect(calls.filter((call: any) => call.cmd === "update_thread")).toHaveLength(5);
-  expect(calls.findLast((call: any) => call.cmd === "update_thread").args.tags).toEqual(["Geneva 2026", "Practice", "Blitz", "Endgame", "Final round"]);
+  expect(calls.findLast((call: any) => call.cmd === "update_thread").args.tags).toEqual(["White", "Geneva 2026", "Practice", "Blitz", "Endgame", "Final round"]);
 });
 
 test("failed automatic tag writes preserve typed text and attached tags for retry", async ({page}) => {
@@ -418,7 +470,7 @@ test("failed automatic tag writes preserve typed text and attached tags for retr
   await expect(dialog.getByRole("button", {name: "Remove tag Tournament", exact: true})).toBeVisible();
   await expect(dialog.getByRole("button", {name: "Remove tag Practice", exact: true})).toBeVisible();
   await page.evaluate(() => {(window as any).failUpdate = false;});
-  for (const tag of ["Geneva 2026", "Tournament", "Practice"]) {
+  for (const tag of ["White", "Geneva 2026", "Tournament", "Practice"]) {
     await dialog.getByRole("button", {name: `Remove tag ${tag}`, exact: true}).click();
   }
   await expect(dialog.getByText("No tags", {exact: true})).toHaveCount(0);
@@ -441,7 +493,7 @@ for (const [width, appearance, fontSize] of [[390, "light", 17], [320, "dark", 1
     await dialog.getByRole("textbox", {name: "New tag"}).fill("Quarterfinal round preparation");
     await dialog.getByRole("button", {name: "Add tag", exact: true}).click();
     await expect(dialog.getByRole("button", {name: "Remove tag Quarterfinal round preparation", exact: true})).toBeVisible();
-    await expect(dialog.getByRole("heading")).toHaveCount(0);
+    await expect(dialog.getByRole("heading", {name: "Edit position"})).toBeVisible();
     const styles = await dialog.evaluate(el => {
       const selected = el.querySelector(".chosen-tag")!, suggested = el.querySelector(".suggested-tag")!;
       return {filled: getComputedStyle(selected).backgroundColor, outlined: getComputedStyle(suggested).backgroundColor,
@@ -465,17 +517,17 @@ test("tag limits keep the existing selection and let users correct it", async ({
   const input = dialog.getByRole("textbox", {name: "New tag"});
   await input.fill("A, B, C, D, E, F");
   await input.press("Enter");
-  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(8);
+  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(9);
   await input.fill("One too many");
   await input.press("Enter");
   await expect(dialog.getByRole("alert")).toContainText("8 tags");
   await expect(input).toHaveValue("One too many");
-  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(8);
+  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(9);
   await input.fill("tournament");
   await input.press("Enter");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await expect(input).toHaveValue("");
-  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(8);
+  await expect(dialog.getByRole("group", {name: "Selected tags"}).getByRole("button")).toHaveCount(9);
 });
 
 test("empty native library creates nothing until explicitly confirmed", async ({page}) => {
@@ -483,7 +535,7 @@ test("empty native library creates nothing until explicitly confirmed", async ({
   await page.goto("/");
   await expect(page.getByText("No positions yet")).toBeVisible();
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Close board"}).click();
+  await page.getByRole("button", {name: "Close", exact: true}).click();
   const calls = await page.evaluate(() => (window as any).ipcCalls);
   expect(calls.some((call: any) => call.cmd === "create_thread")).toBe(false);
 });

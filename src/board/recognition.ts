@@ -95,14 +95,14 @@ export function possibleEnPassant(squares: string[], turn: "w" | "b" | null): {t
   ).map(file => ({target: squareName(middle * 8 + file), move: `${squareName(origin * 8 + file)}-${squareName(row * 8 + file)}`}));
 }
 
-export function reviewedFen(squares: string[], turn: "w" | "b" | null, castling: string, enPassant: string | null): string {
+export function reviewedFen(squares: string[], turn: "w" | "b" | null, castling: string, enPassant: string | null, clocks = "0 1"): string {
   if (squares.includes("?")) throw new Error("Resolve every question mark before continuing.");
   if (!turn) throw new Error("Choose whose turn it is.");
   const rights = possibleCastling(squares).filter(right => castling.includes(right)).join("") || "-";
   const candidates = possibleEnPassant(squares, turn);
   if (candidates.length && enPassant === null) throw new Error("Confirm the last move.");
   const ep = candidates.some(candidate => candidate.target === enPassant) ? enPassant : "-";
-  const fen = `${placement(squares)} ${turn} ${rights} ${ep} 0 1`;
+  const fen = `${placement(squares)} ${turn} ${rights} ${ep} ${clocks}`;
   const valid = validateFen(fen);
   if (!valid.ok) throw new Error("Check the pieces and kings before continuing.");
   // A real last pawn move is valid even when a pin prevents capturing it.

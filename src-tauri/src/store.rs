@@ -82,6 +82,7 @@ pub enum PlayerSide {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Thread {
+    pub title: String,
     pub id: String,
     pub fen: String,
     pub initial_fen: String,
@@ -95,6 +96,7 @@ impl Thread {
     fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
             id: row.get(0)?,
+            title: row.get(7)?,
             fen: row.get(1)?,
             tags: serde_json::from_str(&row.get::<_, String>(2)?).map_err(|e| {
                 rusqlite::Error::FromSqlConversionFailure(
@@ -197,7 +199,11 @@ pub struct ThreadDetail {
 pub struct Store(pub Connection);
 
 fn validate_tags(tags: &[String]) -> Result<()> {
-    if tags.len() > 8
+    let custom_count = tags
+        .iter()
+        .filter(|tag| !matches!(tag.as_str(), "White" | "Black"))
+        .count();
+    if custom_count > 8
         || tags
             .iter()
             .any(|tag| tag.trim().is_empty() || tag.chars().count() > 32 || tag.trim() != tag)
@@ -206,6 +212,14 @@ fn validate_tags(tags: &[String]) -> Result<()> {
         return Err("Use up to 8 unique tags of 1-32 characters.".into());
     }
     Ok(())
+}
+
+fn position_title(input: &str) -> Result<&str> {
+    let title = input.trim();
+    if title.chars().count() > 60 || title.chars().any(char::is_control) {
+        return Err("Use a title of up to 60 characters.".into());
+    }
+    Ok(title)
 }
 
 impl Store {
@@ -268,34 +282,8 @@ impl Store {
             .map_err(|e| e.to_string())?;
             tx.commit().map_err(|e| e.to_string())?;
         }
-        if version < 5 {
-            conn.execute_batch(
-                "PRAGMA foreign_keys=OFF;
-                 BEGIN;
-                 CREATE TABLE threads_v5 (
-                    id TEXT PRIMARY KEY,
-                    fen TEXT NOT NULL,
-                    updated_at INTEGER NOT NULL,
-                    tags_json TEXT NOT NULL DEFAULT '[]',
-                    initial_fen TEXT NOT NULL DEFAULT '',
-                    tags_updated_at INTEGER NOT NULL DEFAULT 0
-                 );
-                 INSERT INTO threads_v5(id,fen,updated_at,tags_json,initial_fen,tags_updated_at)
-                    SELECT id,fen,updated_at,tags_json,initial_fen,tags_updated_at FROM threads;
-                 DROP TABLE threads;
-                 ALTER TABLE threads_v5 RENAME TO threads;
-                 PRAGMA user_version=5;
-                 COMMIT;
-                 PRAGMA foreign_keys=ON;",
-            )
-            .map_err(|e| e.to_string())?;
-            let broken: i64 = conn
-                .query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))
-                .map_err(|e| e.to_string())?;
-            if broken != 0 {
-                return Err("Database migration left invalid position references.".into());
-            }
-        }
+        // Version 5 removed titles. Older libraries can retain the original
+        // column and its values now that titles are supported again.
         if version < 6 {
             let tx = conn.transaction().map_err(|e| e.to_string())?;
             tx.execute_batch(
@@ -319,6 +307,30 @@ impl Store {
                     CHECK(black_at_bottom IN (0,1));
                  PRAGMA user_version=7;",
             ).map_err(|e| e.to_string())?;
+            tx.commit().map_err(|e| e.to_string())?;
+        }
+        if version < 8 {
+            // Seed editable colour tags once. Removing one must survive reopening the app.
+            let tx = conn.transaction().map_err(|e| e.to_string())?;
+            tx.execute_batch(
+                "UPDATE threads
+                    SET tags_json=json_insert(tags_json, '$[#]', CASE WHEN black_at_bottom THEN 'Black' ELSE 'White' END)
+                  WHERE NOT EXISTS (SELECT 1 FROM json_each(threads.tags_json) WHERE value IN ('White','Black'));
+                 PRAGMA user_version=8;",
+            ).map_err(|e| e.to_string())?;
+            tx.commit().map_err(|e| e.to_string())?;
+        }
+        if version < 9 {
+            let tx = conn.transaction().map_err(|e| e.to_string())?;
+            let has_title: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('threads') WHERE name='title')",
+                [], |row| row.get(0),
+            ).map_err(|e| e.to_string())?;
+            if !has_title {
+                tx.execute_batch("ALTER TABLE threads ADD COLUMN title TEXT NOT NULL DEFAULT '';")
+                    .map_err(|e| e.to_string())?;
+            }
+            tx.pragma_update(None, "user_version", 9).map_err(|e| e.to_string())?;
             tx.commit().map_err(|e| e.to_string())?;
         }
         conn.execute_batch("
@@ -370,7 +382,7 @@ impl Store {
         let mut stmt = self
             .0
             .prepare(
-                "SELECT id,fen,tags_json,updated_at,initial_fen,tags_updated_at,black_at_bottom FROM threads ORDER BY updated_at DESC, rowid DESC",
+                "SELECT id,fen,tags_json,updated_at,initial_fen,tags_updated_at,black_at_bottom,title FROM threads ORDER BY updated_at DESC, rowid DESC",
             )
             .map_err(|e| e.to_string())?;
         stmt.query_map([], Thread::from_row)
@@ -379,10 +391,11 @@ impl Store {
             .map_err(|e| e.to_string())
     }
 
-    pub fn create(&self, fen: &str, tags: &[String], player_side: PlayerSide) -> Result<Thread> {
+    pub fn create(&self, fen: &str, tags: &[String], player_side: PlayerSide, title: &str) -> Result<Thread> {
         validate_tags(tags)?;
         let timestamp = now();
         let thread = Thread {
+            title: position_title(title)?.into(),
             id: Uuid::new_v4().to_string(),
             fen: fen.into(),
             initial_fen: fen.into(),
@@ -393,8 +406,8 @@ impl Store {
         };
         self.0
             .execute(
-                "INSERT INTO threads(id,fen,tags_json,updated_at,initial_fen,tags_updated_at,black_at_bottom) VALUES (?,?,?,?,?,?,?)",
-                params![thread.id, thread.fen, serde_json::to_string(tags).map_err(|e| e.to_string())?, thread.updated_at, thread.initial_fen, thread.tags_updated_at, player_side == PlayerSide::Black],
+                "INSERT INTO threads(id,fen,tags_json,updated_at,initial_fen,tags_updated_at,black_at_bottom,title) VALUES (?,?,?,?,?,?,?,?)",
+                params![thread.id, thread.fen, serde_json::to_string(tags).map_err(|e| e.to_string())?, thread.updated_at, thread.initial_fen, thread.tags_updated_at, player_side == PlayerSide::Black, thread.title],
             )
             .map_err(|e| e.to_string())?;
         Ok(thread)
@@ -404,7 +417,7 @@ impl Store {
         let thread = self
             .0
             .query_row(
-                "SELECT id,fen,tags_json,updated_at,initial_fen,tags_updated_at,black_at_bottom FROM threads WHERE id=?",
+                "SELECT id,fen,tags_json,updated_at,initial_fen,tags_updated_at,black_at_bottom,title FROM threads WHERE id=?",
                 [id],
                 Thread::from_row,
             )
@@ -468,7 +481,8 @@ impl Store {
         })
     }
 
-    pub fn update(&self, id: &str, tags: Option<&[String]>) -> Result<()> {
+    pub fn update(&self, id: &str, tags: Option<&[String]>, title: Option<&str>) -> Result<()> {
+        let title = title.map(position_title).transpose()?;
         if let Some(tags) = tags {
             validate_tags(tags)?;
         }
@@ -481,8 +495,8 @@ impl Store {
             .execute(
                 "UPDATE threads SET
                  tags_updated_at=CASE WHEN ?1 IS NOT NULL AND ?1 != tags_json THEN ?2 ELSE tags_updated_at END,
-                 tags_json=COALESCE(?1,tags_json),updated_at=?2 WHERE id=?3",
-                params![tags, now(), id],
+                 tags_json=COALESCE(?1,tags_json),title=COALESCE(?4,title),updated_at=?2 WHERE id=?3",
+                params![tags, now(), id, title],
             )
             .map_err(|e| e.to_string())?;
         if n == 0 {
@@ -612,7 +626,7 @@ mod tests {
     #[test]
     fn history_keeps_complete_wire_items_and_snapshots_only() {
         let mut db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let t = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let t = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         let turn = db.begin_turn(&t.id, "Assess this", FEN).unwrap();
         assert!(db.history(&t.id).unwrap().0.is_empty());
         let items = vec![
@@ -650,7 +664,7 @@ mod tests {
             db.set_setting("output_language", OutputLanguage::Ca.code())
                 .unwrap();
             db.set_setting("show_best_move", "true").unwrap();
-            let t = db.create(FEN, &[], PlayerSide::White).unwrap();
+            let t = db.create(FEN, &[], PlayerSide::White, "").unwrap();
             id = t.id;
             let turn = db.begin_turn(&id, "hello", FEN).unwrap();
             let mut usage = TurnUsage {
@@ -761,7 +775,7 @@ mod tests {
     #[test]
     fn fresh_library_discards_legacy_positions_once_but_keeps_settings() {
         let mut db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let thread = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         let turn = db.begin_turn(&thread.id, "Keep this", FEN).unwrap();
         db.finish_turn(&turn, "Saved answer", &[], "completed", None)
             .unwrap();
@@ -796,18 +810,41 @@ mod tests {
         assert_eq!(
             db.0.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            7
+            9
         );
-        let new_thread = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let new_thread = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         let reopened = Store::init(db.0).unwrap();
         assert_eq!(reopened.list().unwrap()[0].id, new_thread.id);
     }
 
     #[test]
+    fn colour_tags_are_seeded_once_and_leave_room_for_eight_custom_tags() {
+        let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
+        let custom: Vec<String> = (0..8).map(|n| format!("Club {n}")).collect();
+        let black = db.create(FEN, &custom, PlayerSide::Black, "").unwrap();
+        let white = db.create(FEN, &["White".into()], PlayerSide::White, "").unwrap();
+        db.0.execute_batch("PRAGMA user_version=7;").unwrap();
+
+        let db = Store::init(db.0).unwrap();
+        let saved = db.detail(&black.id).unwrap().thread;
+        assert_eq!(&saved.tags[..8], &custom);
+        assert_eq!(saved.tags[8], "Black");
+        assert_eq!(saved.tags_updated_at, black.tags_updated_at);
+        assert_eq!(db.detail(&white.id).unwrap().thread.tags, ["White"]);
+        db.update(&black.id, Some(&saved.tags), None).unwrap();
+        db.update(&black.id, Some(&custom), None).unwrap();
+
+        let db = Store::init(db.0).unwrap();
+        let saved = db.detail(&black.id).unwrap().thread;
+        assert_eq!(saved.tags, custom);
+        assert_eq!(saved.player_side, PlayerSide::Black);
+    }
+
+    #[test]
     fn player_side_survives_reopening_and_tag_edits_independently_of_turn() {
         let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &[], PlayerSide::Black).unwrap();
-        db.update(&thread.id, Some(&["White".into()])).unwrap();
+        let thread = db.create(FEN, &[], PlayerSide::Black, "").unwrap();
+        db.update(&thread.id, Some(&["White".into()]), None).unwrap();
         let db = Store::init(db.0).unwrap();
         assert_eq!(db.list().unwrap()[0].player_side, PlayerSide::Black);
         let saved = db.detail(&thread.id).unwrap().thread;
@@ -820,9 +857,9 @@ mod tests {
     #[test]
     fn position_tags_round_trip_without_changing_the_position() {
         let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let thread = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         let tags = vec!["Geneva 2026".into(), "Tournament".into()];
-        db.update(&thread.id, Some(&tags)).unwrap();
+        db.update(&thread.id, Some(&tags), None).unwrap();
         let saved = db.detail(&thread.id).unwrap().thread;
         assert_eq!(saved.fen, FEN);
         assert_eq!(saved.tags, tags);
@@ -833,12 +870,31 @@ mod tests {
             [&thread.id],
         )
         .unwrap();
-        db.update(&thread.id, Some(&tags)).unwrap();
+        db.update(&thread.id, Some(&tags), None).unwrap();
         assert_eq!(db.detail(&thread.id).unwrap().thread.tags_updated_at, 1);
     }
 
     #[test]
-    fn title_removal_preserves_version_four_positions() {
+    fn titles_survive_upgrades_and_renaming_does_not_change_tag_recency() {
+        let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
+        let original = db.create(FEN, &["Black".into()], PlayerSide::Black, "").unwrap();
+        db.0.execute_batch("ALTER TABLE threads DROP COLUMN title; PRAGMA user_version=8;").unwrap();
+        let db = Store::init(db.0).unwrap();
+        assert_eq!(db.detail(&original.id).unwrap().thread.title, "");
+        db.update(&original.id, None, Some("  Endgame  ")).unwrap();
+        assert!(db.update(&original.id, None, Some(&"x".repeat(61))).is_err());
+        let db = Store::init(db.0).unwrap();
+        let saved = &db.list().unwrap()[0];
+        assert_eq!(saved.title, "Endgame");
+        assert_eq!(saved.tags, original.tags);
+        assert_eq!(saved.tags_updated_at, original.tags_updated_at);
+        let new = db.create(FEN, &[], PlayerSide::White, "My game").unwrap();
+        db.update(&new.id, Some(&["Club".into()]), None).unwrap();
+        assert_eq!(db.detail(&new.id).unwrap().thread.title, "My game");
+    }
+
+    #[test]
+    fn version_four_positions_retain_their_titles() {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
             "CREATE TABLE threads (
@@ -864,25 +920,17 @@ mod tests {
         let db = Store::init(conn).unwrap();
         let kept = &db.list().unwrap()[0];
         assert_eq!(kept.id, "kept");
-        assert_eq!(kept.tags, ["Club"]);
+        assert_eq!(kept.tags, ["Club", "White"]);
         let detail = db.detail("kept").unwrap();
         assert_eq!(detail.messages[0].content, "Why?");
         assert_eq!(detail.positions[0].id, "snapshot");
-        let columns: Vec<String> = db
-            .0
-            .prepare("PRAGMA table_info(threads)")
-            .unwrap()
-            .query_map([], |row| row.get(1))
-            .unwrap()
-            .collect::<std::result::Result<_, _>>()
-            .unwrap();
-        assert!(!columns.iter().any(|column| column == "title"));
+        assert_eq!(kept.title, "Old title");
     }
 
     #[test]
     fn legacy_continuations_remain_readable() {
         let mut db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let thread = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         let turn = db.begin_turn(&thread.id, "Assess this", FEN).unwrap();
         db.finish_turn(&turn, "Answer", &[], "completed", None)
             .unwrap();
@@ -922,15 +970,15 @@ mod tests {
     fn new_analyses_are_independent_and_only_keep_explicit_tags() {
         let mut db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
         let original = db
-            .create(FEN, &["Club".into(), "Tournament".into()], PlayerSide::White)
+            .create(FEN, &["Club".into(), "Tournament".into()], PlayerSide::White, "")
             .unwrap();
         let turn = db.begin_turn(&original.id, "Assess this", FEN).unwrap();
         db.finish_turn(&turn, "Answer", &[], "completed", None)
             .unwrap();
         let history = db.history(&original.id).unwrap();
         let next = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
-        let selected = db.create(next, &["Club".into()], PlayerSide::White).unwrap();
-        let untagged = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let selected = db.create(next, &["Club".into()], PlayerSide::White, "").unwrap();
+        let untagged = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         assert_ne!(untagged.id, original.id);
         assert_eq!(selected.initial_fen, next);
         assert_eq!(selected.tags, ["Club"]);
@@ -950,7 +998,7 @@ mod tests {
     #[test]
     fn invalid_tags_cannot_create_or_modify_an_analysis() {
         let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let thread = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         for tags in [
             vec!["".into()],
             vec![" Club".into()],
@@ -958,8 +1006,8 @@ mod tests {
             vec!["Club".into(), "Club".into()],
             (0..9).map(|n| n.to_string()).collect(),
         ] {
-            assert!(db.create(FEN, &tags, PlayerSide::White).is_err());
-            assert!(db.update(&thread.id, Some(&tags)).is_err());
+            assert!(db.create(FEN, &tags, PlayerSide::White, "").is_err());
+            assert!(db.update(&thread.id, Some(&tags), None).is_err());
         }
         assert_eq!(db.list().unwrap().len(), 1);
         assert!(db.detail(&thread.id).unwrap().thread.tags.is_empty());
@@ -971,7 +1019,7 @@ mod tests {
         let (thread_id, first_id);
         {
             let mut db = Store::open(&path).unwrap();
-            let thread = db.create(FEN, &["Club".into()], PlayerSide::White).unwrap();
+            let thread = db.create(FEN, &["Club".into()], PlayerSide::White, "").unwrap();
             thread_id = thread.id;
             let turn = db.begin_turn(&thread_id, "Keep this conversation", FEN).unwrap();
             db.finish_turn(&turn, "Answer", &[], "completed", None).unwrap();
@@ -993,7 +1041,7 @@ mod tests {
             assert_eq!(saved.len(), 2);
             assert_eq!(saved.iter().find(|line| line.id == first_id).unwrap().moves, ["e2e4", "e7e5", "g1f3"]);
             assert_eq!(db.detail(&thread_id).unwrap().messages.len(), 2);
-            let other = db.create(FEN, &[], PlayerSide::White).unwrap();
+            let other = db.create(FEN, &[], PlayerSide::White, "").unwrap();
             assert!(db.variations(&other.id).unwrap().is_empty());
             assert!(db.delete_variation(&other.id, &first_id).is_err());
             db.delete_variation(&thread_id, &first_id).unwrap();
@@ -1008,7 +1056,7 @@ mod tests {
     #[test]
     fn saved_variations_validate_complete_uci_lines_before_writing() {
         let db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &[], PlayerSide::White).unwrap();
+        let thread = db.create(FEN, &[], PlayerSide::White, "").unwrap();
         for moves in [vec![], vec!["e4".into()], vec!["e2e5".into()], vec!["e2e4".into(), "e2e3".into()], vec!["e2e4".into(); 129], vec!["x".repeat(10_000)]] {
             assert!(db.save_variation(&thread.id, FEN, &moves).is_err());
         }
@@ -1023,7 +1071,7 @@ mod tests {
     #[test]
     fn variation_migration_preserves_existing_positions_messages_and_settings() {
         let mut db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
-        let thread = db.create(FEN, &["Tournament".into()], PlayerSide::White).unwrap();
+        let thread = db.create(FEN, &["Tournament".into()], PlayerSide::White, "").unwrap();
         let turn = db.begin_turn(&thread.id, "Existing question", FEN).unwrap();
         db.finish_turn(&turn, "Existing answer", &[], "completed", None).unwrap();
         db.set_setting("model", "retained-model").unwrap();
@@ -1032,13 +1080,13 @@ mod tests {
         let db = Store::init(db.0).unwrap();
         assert_eq!(db.list().unwrap().len(), 1);
         let detail = db.detail(&thread.id).unwrap();
-        assert_eq!(detail.thread.tags, ["Tournament"]);
+        assert_eq!(detail.thread.tags, ["Tournament", "White"]);
         assert_eq!(detail.thread.player_side, PlayerSide::White);
         assert_eq!(detail.thread.initial_fen, FEN);
         assert_eq!(detail.messages[1].content, "Existing answer");
         assert_eq!(db.setting("model").unwrap().as_deref(), Some("retained-model"));
         assert_eq!(db.setting("host_id").unwrap().as_deref(), Some("retained-host"));
-        assert_eq!(db.0.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 7);
+        assert_eq!(db.0.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 9);
         assert!(db.variations(&thread.id).unwrap().is_empty());
         db.save_variation(&thread.id, FEN, &["e2e4".into()]).unwrap();
         let reopened = Store::init(db.0).unwrap();

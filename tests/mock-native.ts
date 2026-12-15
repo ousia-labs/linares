@@ -12,10 +12,10 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
     const italian = "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 4";
     const study = "8/6k1/8/8/4K3/8/6P1/7R w - - 0 1";
     let threads: Thread[] = empty ? [] : [
-      {id: "t1", fen: start, initialFen: start, playerSide: "white", tags: ["Geneva 2026", "Tournament"], tagsUpdatedAt: 60, updatedAt: Date.now()},
-      {id: "t2", fen: endgame, initialFen: endgame, playerSide: "white", tags: ["Endgame", "Club night"], tagsUpdatedAt: 50, updatedAt: Date.now() - 86400000},
-      {id: "t3", fen: italian, initialFen: italian, playerSide: "white", tags: ["Opening", "Tournament"], tagsUpdatedAt: 40, updatedAt: Date.now() - 172800000},
-      {id: "t4", fen: study, initialFen: study, playerSide: "white", tags: ["Study", "To revisit"], tagsUpdatedAt: 30, updatedAt: Date.now() - 259200000},
+      {id: "t1", fen: start, initialFen: start, playerSide: "white", tags: ["White", "Geneva 2026", "Tournament"], tagsUpdatedAt: 60, updatedAt: Date.now()},
+      {id: "t2", fen: endgame, initialFen: endgame, playerSide: "white", tags: ["White", "Endgame", "Club night"], tagsUpdatedAt: 50, updatedAt: Date.now() - 86400000},
+      {id: "t3", fen: italian, initialFen: italian, playerSide: "white", tags: ["White", "Opening", "Tournament"], tagsUpdatedAt: 40, updatedAt: Date.now() - 172800000},
+      {id: "t4", fen: study, initialFen: study, playerSide: "white", tags: ["White", "Study", "To revisit"], tagsUpdatedAt: 30, updatedAt: Date.now() - 259200000},
     ];
     const messages: Record<string, Message[]> = Object.fromEntries(threads.map(thread => [thread.id, []]));
     const positions: Record<string, PositionSnapshot[]> = Object.fromEntries(threads.map(thread => [thread.id, []]));
@@ -94,7 +94,7 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
         },
       create_thread: async (args) => {
           if (w.failCreate) throw new Error("Could not save analysis");
-          const thread = {id: `new-${++next}`, fen: args.fen, initialFen: args.fen, playerSide: args.playerSide, tags: [...args.tags], tagsUpdatedAt: args.tags.length ? Date.now() : 0, updatedAt: Date.now()};
+          const thread = {id: `new-${++next}`, title: args.title ?? "", fen: args.fen, initialFen: args.fen, playerSide: args.playerSide, tags: [...args.tags], tagsUpdatedAt: args.tags.length ? Date.now() : 0, updatedAt: Date.now()};
           threads.unshift(thread);
           messages[thread.id] = [];
           positions[thread.id] = [];
@@ -102,8 +102,10 @@ export async function mockNative(page: Page, empty = false, initialFen = start, 
         },
       update_thread: async (args) => {
           if (w.failUpdate) throw new Error("Could not save position");
-          if (args.tags.length > 8 || new Set(args.tags).size !== args.tags.length || args.tags.some((tag: string) => tag.length > 32)) throw new Error("Use up to 8 unique tags of 1-32 characters.");
           const thread = threads.find(item => item.id === args.id)!;
+          if (args.title !== undefined) thread.title = args.title;
+          if (!args.tags) return;
+          if (args.tags.filter((tag: string) => tag !== "White" && tag !== "Black").length > 8 || new Set(args.tags).size !== args.tags.length || args.tags.some((tag: string) => tag.length > 32)) throw new Error("Use up to 8 unique tags of 1-32 characters.");
           if (JSON.stringify(thread.tags) !== JSON.stringify(args.tags)) thread.tagsUpdatedAt = Date.now();
           thread.tags = [...args.tags];
           thread.updatedAt = Date.now();

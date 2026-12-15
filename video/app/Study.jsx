@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { SketchBulb, SketchBin } from '../../src/art/Sketches.tsx';
 import { Chess, SQUARES } from 'chess.js';
 import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Play, Plus, X } from 'lucide-react';
 import { Board } from './Diagram.jsx';
@@ -187,33 +188,6 @@ function MoveStrip({frames,step,jump,t,Line}){
   </div>;
 }
 
-function SketchBulb(){
-  return <svg className="sketch-bulb" viewBox="0 0 36 36" stroke="currentColor"
-    strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
-    <path className="bulb-rays" d="M17.3 4L17 1M9.3 6.7L6.7 3.8M5.5 14.4L1.7 13.9M6.4 21.3L3.1 23M26.4 6.6L29 3.3M30.6 13.4L34 12.6M30 20.8L33.3 22.2" strokeWidth="1.85"/>
-    <g transform="rotate(-7 18 18)">
-      <path className="bulb-glass" d="M13.8 25.6C13 21.9 9 21.2 9 15.6C9 10.1 13 6.9 17.7 6.8C23.2 6.7 27.1 10.1 27.1 15.3C27 20 23.2 21.8 22.3 25.3Z" strokeWidth="1.9"/>
-      <path d="M16.4 25.1Q16.2 20.3 14.3 16.3L17.1 18L18.6 15.5L20 17.8L21.9 15.8Q20.2 19.8 19.5 25" strokeWidth="1.4"/>
-      <path d="M12.1 14.5Q12.7 11 15.8 10.1M23.6 9Q29 13.5 25.2 20.3M9 17.9Q9.2 20 12.2 22.9" opacity=".65" strokeWidth="1.25"/>
-      <path d="M13.6 26L14.6 31L21.6 30.7L22.4 25.3Z" fill="currentColor" opacity=".22"/>
-      <path d="M13.7 28.5L22.4 27.4M14.4 31.3L21.6 30.4M16.5 33Q18.4 34.3 20 32.8" strokeWidth="2"/>
-    </g>
-  </svg>;
-}
-
-function SketchBin(){
-  return <svg className="sketch-bin" viewBox="0 0 32 32" fill="none" stroke="currentColor"
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M6.5 10.7Q7.1 19 9 27.1Q15.6 29 23.2 27.3L25.4 10.2Z" strokeWidth="1.85"/>
-    <path d="M20 11L23.7 11 21.9 27 16.3 27.7Z" stroke="none" fill="currentColor" opacity=".16"/>
-    <path d="M11.5 14L12.7 24M16 14.3L16.3 24.9M20.7 14L19.6 24.1" strokeWidth="1.45"/>
-    <path d="M6.4 12.6L8.3 25.8M10 28.1Q17 29.5 23 27.8M23 15L20.4 19M23 18L20 23M22.8 21.2L19 26.4" opacity=".6"/>
-    <g className="bin-lid" strokeWidth="1.85">
-      <path d="M3.3 8.3Q4.5 5.5 7.7 5.6L24 5Q27.2 5 28 7.5Q16 7.4 3.3 8.3Z"/>
-      <path d="M11.8 5L12.5 2.4Q16 1.6 19.2 2L20 4.9"/>
-    </g>
-  </svg>;
-}
 
 function VariationList({lines,active,restore,remove,expanded,toggle,t}){
   const listId=useId();

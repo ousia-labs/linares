@@ -6,7 +6,8 @@ test("the setup perspective follows a position through chat, exploration and a n
   await page.goto("/");
   await openSetupBoard(page);
   await page.getByRole("button", {name: "Flip board"}).click();
-  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".board-files span")).toHaveText([..."hgfedcba"]);
   await expect(page.locator(".board-ranks span")).toHaveText([..."12345678"]);
   await page.getByRole("button", {name: "Explore starting position"}).click();
@@ -25,10 +26,12 @@ test("the setup perspective follows a position through chat, exploration and a n
   await page.getByRole("button", {name: "Explore variation: 1. e4 e5"}).click();
   await page.getByRole("button", {name: "Next move"}).click();
   await expect(board.locator("[data-square]").first()).toHaveAttribute("data-square", "h1");
-  await page.getByRole("button", {name: "Start new analysis"}).click();
+  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.locator(".position-marker .board-files span")).toHaveText([..."hgfedcba"]);
   const creates = await page.evaluate(() => (window as any).ipcCalls.filter((c: any) => c.cmd === "create_thread"));
   expect(creates.map((c: any) => c.args.playerSide)).toEqual(["black", "black"]);
+  expect(creates.map((c: any) => c.args.tags)).toEqual([["Black"], ["Black"]]);
   expect(creates[0].args.fen).toBe(start);
   expect(creates[1].args.fen).toContain(" b ");
 });
@@ -391,11 +394,11 @@ test("hints stay off in chat, setup, during agent searches and in chat variation
   await page.getByRole("button", {name: "Back to positions", exact: true}).click();
   await openSetupBoard(page);
   await expect(page.locator(".move-hint-toggle")).toHaveCount(0);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
-  await page.getByRole("button", {name: "Play", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
+  await page.getByRole("button", {name: "Play moves", exact: true}).click();
   await page.waitForTimeout(350);
   expect(await page.evaluate(() => (window as any).ipcCalls.filter((call: any) => call.cmd === "analyze_position"))).toHaveLength(initialSearches);
-  await page.getByRole("button", {name: "Close board", exact: true}).click();
+  await page.getByRole("button", {name: "Close", exact: true}).click();
   await position(page, "t1").click();
   await page.waitForTimeout(350);
   await expect(page.locator(".move-hint")).toHaveCount(0);
@@ -477,23 +480,23 @@ test("home-only creation and board setup work without tabs", async ({page}) => {
   await expect(page.locator(".mobile-header").getByRole("button", {name: "New position"})).toHaveCount(0);
   await expect(page.getByRole("button", {name: "New position", exact: true})).toHaveCount(1);
   await openSetupBoard(page);
-  await expect(page.getByTestId("chessboard").locator(".square-hit svg")).toHaveCount(32);
-  await expect(page.getByRole("button", {name: "New position", exact: true})).toHaveCount(0);
+  await expect(page.getByTestId("chessboard").locator(".square-hit .drawn-piece")).toHaveCount(32);
+  await expect(page.getByRole("button", {name: "White to move", exact: true})).toHaveCount(0);
   await page.getByRole("button", {name: "Square e2", exact: true}).click();
   await page.getByRole("button", {name: "Square e4", exact: true}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", /4P3/);
   await page.getByRole("button", {name: "Undo move", exact: true}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
-  await page.getByRole("button", {name: "Remove piece", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
+
   await page.getByRole("button", {name: "Square a2", exact: true}).click();
-  await page.getByRole("button", {name: "Play", exact: true}).click();
+  await page.getByRole("button", {name: "Play moves", exact: true}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", /1PPPPPPP/);
   await page.getByRole("button", {name: "Starting position", exact: true}).click();
   await page.getByRole("button", {name: "Flip board", exact: true}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await expect(page.locator(".board-ranks, .board-files, .evaluation-bar")).toHaveCount(0);
-  await expect(page.getByTestId("chessboard").getByText(/^[1-8a-h]$/)).toHaveCount(16);
+  await expect(page.getByTestId("chessboard").getByText(/^[1-8a-h]$/)).toHaveCount(0);
   await expect(page.getByLabel("Position FEN")).toHaveCount(0);
   await page.screenshot({path: ".local/screenshots/lucena-board.png"});
   expect(errors).toEqual([]);
@@ -516,7 +519,8 @@ for (const {name, moves, fen} of [
     await page.getByRole("button", {name: "Undo move", exact: true}).click();
     await page.getByRole("button", {name: "Redo move", exact: true}).click();
     await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", fen);
-    await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+    await page.getByRole("button", {name: "Continue", exact: true}).click();
+    await page.getByRole("button", {name: "Save position", exact: true}).click();
     await expect(page.getByRole("button", {name: "Explore starting position"})).toBeVisible();
     await expect(page.getByRole("dialog", {name: "Review position"})).toHaveCount(0);
     const calls = await page.evaluate(() => (window as any).ipcCalls);
@@ -529,9 +533,10 @@ test("switching modes without editing does not require setup review", async ({pa
   await mockNative(page, true);
   await page.goto("/");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
-  await page.getByRole("button", {name: "Play", exact: true}).click();
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
+  await page.getByRole("button", {name: "Play moves", exact: true}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.getByRole("button", {name: "Explore starting position"})).toBeVisible();
   expect(await page.evaluate(() => (window as any).ipcCalls.find((call: any) => call.cmd === "create_thread").args.fen)).toBe(start);
 });
@@ -540,28 +545,30 @@ test("manual edits remain unknown through play, undo, redo and reset", async ({p
   await mockNative(page, true);
   await page.goto("/");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
-  await page.getByRole("button", {name: "Remove piece", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
+
   await page.getByRole("button", {name: "Square a2", exact: true}).click();
-  await page.getByRole("button", {name: "Play", exact: true}).click();
+  await page.getByRole("button", {name: "Play moves", exact: true}).click();
   await page.getByRole("button", {name: "Square e2", exact: true}).click();
   await page.getByRole("button", {name: "Square e4", exact: true}).click();
   await page.getByRole("button", {name: "Continue", exact: true}).click();
   const review = page.getByRole("dialog", {name: "Review position"});
-  await expect(review.getByRole("button", {name: "White to move", exact: true})).toHaveAttribute("aria-pressed", "false");
+  await expect(review.locator(".rook-choice")).toHaveCount(4);
+  await expect(review.getByRole("button", {name: /to move/})).toHaveCount(0);
   await review.getByRole("button", {name: "Close", exact: true}).click();
   await page.getByRole("button", {name: "Undo move", exact: true}).click();
   await expect(page.getByRole("button", {name: "Continue", exact: true})).toBeVisible();
   await page.getByRole("button", {name: "Undo move", exact: true}).click();
-  await expect(page.getByRole("button", {name: "Start new analysis", exact: true})).toBeVisible();
+  await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await page.getByRole("button", {name: "Redo move", exact: true}).click();
   await expect(page.getByRole("button", {name: "Continue", exact: true})).toBeVisible();
   await page.getByRole("button", {name: "Starting position", exact: true}).click();
-  await expect(page.getByRole("button", {name: "Start new analysis", exact: true})).toBeVisible();
+  await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", start);
   await page.getByRole("button", {name: "Undo move", exact: true}).click();
   await expect(page.getByRole("button", {name: "Continue", exact: true})).toBeVisible();
   await page.getByRole("button", {name: "Redo move", exact: true}).click();
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.getByRole("button", {name: "Explore starting position"})).toBeVisible();
   expect(await page.evaluate(() => (window as any).ipcCalls.filter((call: any) => call.cmd === "create_thread").map((call: any) => call.args.fen))).toEqual([start]);
 });
@@ -570,11 +577,12 @@ test("resetting an edited draft restores known starting-position details", async
   await mockNative(page, true);
   await page.goto("/");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
   await page.getByRole("button", {name: "Clear board", exact: true}).click();
   await expect(page.getByRole("button", {name: "Continue", exact: true})).toBeVisible();
   await page.getByRole("button", {name: "Starting position", exact: true}).click();
-  await page.getByRole("button", {name: "Start new analysis", exact: true}).click();
+  await page.getByRole("button", {name: "Continue", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   await expect(page.getByRole("button", {name: "Explore starting position"})).toBeVisible();
   expect(await page.evaluate(() => (window as any).ipcCalls.find((call: any) => call.cmd === "create_thread").args.fen)).toBe(start);
 });
@@ -587,21 +595,19 @@ test.describe("touch setup review", () => {
       await page.emulateMedia({colorScheme: appearance});
       await page.goto("/");
       await openSetupBoard(page);
-      await page.getByRole("button", {name: "Set up", exact: true}).tap();
-      await expect(page.getByRole("button", {name: "White to move", exact: true})).toHaveCount(0);
+      await page.getByRole("button", {name: "Place pieces", exact: true}).tap();
+      await expect(page.getByRole("button", {name: "White to move", exact: true})).toBeVisible();
       await expect(page.getByRole("checkbox")).toHaveCount(0);
       const palette = page.locator(".palette");
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({width, height: 844});
         await palette.scrollIntoViewIfNeeded();
-        const eraser = (await palette.getByRole("button", {name: "Remove piece"}).boundingBox())!;
+        await expect(palette.getByRole("button")).toHaveCount(12);
         const pieces = await palette.getByRole("button").all();
         const boxes = await Promise.all(pieces.slice(0, 12).map(piece => piece.boundingBox()));
         expect(new Set(boxes.slice(0, 6).map(box => box!.y)).size).toBe(1);
         expect(new Set(boxes.slice(6).map(box => box!.y)).size).toBe(1);
-        expect(eraser.y).toBe(boxes[0]!.y);
-        expect(eraser.height).toBe(boxes[6]!.y + boxes[6]!.height - boxes[0]!.y);
-        expect(eraser.x).toBeGreaterThan(boxes[5]!.x);
+        expect(boxes[6]!.y).toBeGreaterThan(boxes[0]!.y);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         await page.screenshot({path: `.local/screenshots/setup-palette-${appearance}-${width}.png`});
       }
@@ -609,35 +615,24 @@ test.describe("touch setup review", () => {
       await page.getByRole("button", {name: "Flip board"}).tap();
       await page.getByRole("button", {name: "Clear board", exact: true}).tap();
       await page.getByRole("button", {name: "Continue", exact: true}).tap();
-      const review = page.getByRole("dialog", {name: "Review position"});
-      const startAnalysis = review.getByRole("button", {name: "Start new analysis"});
-      await review.getByRole("button", {name: "White to move", exact: true}).tap();
-      await review.getByRole("checkbox", {name: "Position and orientation are correct"}).check();
-      await expect(review.getByRole("alert")).toHaveText("Check the pieces and kings before continuing.");
-      await expect(startAnalysis).toBeDisabled();
-      await review.getByRole("button", {name: "Close", exact: true}).tap();
+      await expect(page.getByRole("alert")).toHaveText("Check the pieces and kings before continuing.");
+      await expect(page.getByRole("button", {name: "Save position"})).toHaveCount(0);
       for (const [piece, square] of [["White king", "e1"], ["Black king", "e8"], ["White pawn", "e5"], ["Black pawn", "d5"]]) {
         await page.getByRole("button", {name: piece, exact: true}).tap();
         await page.getByRole("button", {name: `Square ${square}`, exact: true}).tap();
       }
       await page.getByRole("button", {name: "Continue", exact: true}).tap();
-      await expect(review.getByRole("button", {name: "White to move", exact: true})).toHaveAttribute("aria-pressed", "false");
-      await review.getByRole("button", {name: "White to move", exact: true}).tap();
-      await expect(review.getByRole("button", {name: "White to move", exact: true})).toHaveAttribute("aria-pressed", "true");
-      await expect(review.getByRole("group", {name: "Castling: select all that apply"})).toHaveCount(0);
-      await review.getByRole("checkbox", {name: "Position and orientation are correct"}).check();
-      await expect(review.getByRole("alert")).toHaveText("Confirm the last move.");
-      await review.getByLabel("Last move", {exact: true}).selectOption("d6");
-      await review.getByRole("checkbox", {name: "Position and orientation are correct"}).check();
-      await expect(startAnalysis).toBeEnabled();
-      await review.getByRole("button", {name: "Black to move", exact: true}).tap();
-      await expect(review.getByRole("button", {name: "Black to move", exact: true})).toHaveAttribute("aria-pressed", "true");
-      await expect(review.getByRole("button", {name: "White to move", exact: true})).toHaveAttribute("aria-pressed", "false");
-      await expect(review.getByLabel("Last move", {exact: true})).toHaveCount(0);
-      await expect(startAnalysis).toBeDisabled();
-      await review.getByRole("checkbox", {name: "Position and orientation are correct"}).check();
+      const review = page.getByRole("dialog", {name: "Review position"});
+      await expect(review.locator(".rook-choice")).toHaveCount(0);
+      await review.getByRole("button", {name: "d7-d5"}).tap();
+      await expect(review.getByRole("button", {name: /Last move/})).toContainText("d7-d5");
       await page.screenshot({path: `.local/screenshots/setup-review-${appearance}.png`});
-      await startAnalysis.tap();
+      await review.getByRole("button", {name: "Close", exact: true}).tap();
+      await page.getByRole("button", {name: "White to move", exact: true}).tap();
+      await expect(page.getByRole("button", {name: "Black to move", exact: true})).toBeVisible();
+      await page.getByRole("button", {name: "Continue", exact: true}).tap();
+      await expect(review).toHaveCount(0);
+      await page.getByRole("button", {name: "Save position", exact: true}).tap();
       const calls = await page.evaluate(() => (window as any).ipcCalls);
       expect(calls.filter((call: any) => call.cmd === "create_thread").map((call: any) => call.args.fen)).toEqual(["4k3/8/8/3pP3/8/8/8/4K3 b - - 0 1"]);
       await expect(page.locator(".board-files span")).toHaveText([..."hgfedcba"]);
@@ -650,38 +645,37 @@ test("castling questions name each side and save only the selected rights", asyn
   await mockNative(page, true);
   await page.goto("/");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
-  await page.getByRole("button", {name: "Remove piece", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
+
   await page.getByRole("button", {name: "Square a2", exact: true}).click();
   await page.getByRole("button", {name: "White pawn", exact: true}).click();
   await page.getByRole("button", {name: "Square a2", exact: true}).click();
-  await page.getByRole("button", {name: "Play", exact: true}).click();
+  await page.getByRole("button", {name: "Play moves", exact: true}).click();
   await page.getByRole("button", {name: "Continue", exact: true}).click();
   const review = page.getByRole("dialog", {name: "Review position"});
-  const pairs = review.getByRole("group", {name: "Castling: select all that apply"});
-  await expect(pairs.getByRole("checkbox")).toHaveCount(4);
-  for (const label of ["White can still castle kingside (O-O)", "White can still castle queenside (O-O-O)", "Black can still castle kingside (O-O)", "Black can still castle queenside (O-O-O)"]) {
-    await expect(pairs.getByRole("checkbox", {name: label, exact: true})).toBeVisible();
+  const pairs = review.locator(".rook-choice");
+  await expect(pairs).toHaveCount(4);
+  for (const colour of ["White", "Black"]) for (const wing of ["kingside", "queenside"]) {
+    const rook = review.getByRole("button", {name: colour + " can still castle " + wing});
+    await expect(rook).toHaveAttribute("aria-pressed", "true");
+    await rook.click();
   }
-  await review.getByRole("button", {name: "White to move", exact: true}).click();
-  await pairs.getByRole("checkbox", {name: "White can still castle kingside (O-O)", exact: true}).check();
-  await pairs.getByRole("checkbox", {name: "Black can still castle queenside (O-O-O)", exact: true}).check();
-  await pairs.getByRole("checkbox", {name: "White can still castle kingside (O-O)", exact: true}).uncheck();
-  await pairs.getByRole("checkbox", {name: "Black can still castle queenside (O-O-O)", exact: true}).uncheck();
-  await expect(pairs.locator('input:checked')).toHaveCount(0);
-  await pairs.getByRole("checkbox", {name: "White can still castle kingside (O-O)", exact: true}).check();
-  await pairs.getByRole("checkbox", {name: "Black can still castle queenside (O-O-O)", exact: true}).check();
-  await review.getByRole("checkbox", {name: "Position and orientation are correct"}).check();
+  await expect(review.getByRole("button", {name: "Select all"})).toBeVisible();
+  await review.getByRole("button", {name: "White can still castle kingside"}).click();
+  await review.getByRole("button", {name: "Black can still castle queenside"}).click();
+  await expect(review.locator(".rook-choice[aria-pressed=true]")).toHaveCount(2);
   for (const mode of ["light", "dark"] as const) {
     await page.evaluate(mode => document.documentElement.dataset.appearance = mode, mode);
     for (const width of [320, 390]) {
       await page.setViewportSize({width, height: 844});
       expect(await review.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-      await review.getByRole("button", {name: "Start new analysis"}).scrollIntoViewIfNeeded();
+      await review.getByRole("button", {name: "Keep selected (2)"}).scrollIntoViewIfNeeded();
       await page.screenshot({path: `.local/screenshots/castling-question-${mode}-${width}.png`});
     }
   }
-  await review.getByRole("button", {name: "Start new analysis"}).click();
+  await review.getByRole("button", {name: "Keep selected (2)"}).click();
+  await page.getByRole("button", {name: "Confirm position", exact: true}).click();
+  await page.getByRole("button", {name: "Save position", exact: true}).click();
   const fen = await page.evaluate(() => (window as any).ipcCalls.find((call: any) => call.cmd === "create_thread").args.fen);
   expect(fen).toBe(start.replace("KQkq", "Kq"));
 });
@@ -689,13 +683,13 @@ test("castling questions name each side and save only the selected rights", asyn
 test("promotion requires a choice and supports a knight", async ({page}) => {
   await page.goto("/");
   await openSetupBoard(page);
-  await page.getByRole("button", {name: "Set up", exact: true}).click();
+  await page.getByRole("button", {name: "Place pieces", exact: true}).click();
   await page.getByRole("button", {name: "Clear board", exact: true}).click();
   for (const [piece, square] of [["White king", "a1"], ["Black king", "h8"], ["White pawn", "a7"]]) {
     await page.getByRole("button", {name: piece, exact: true}).click();
     await page.getByRole("button", {name: `Square ${square}`, exact: true}).click();
   }
-  await page.getByRole("button", {name: "Play", exact: true}).click();
+  await page.getByRole("button", {name: "Play moves", exact: true}).click();
   await page.getByRole("button", {name: "Square a7", exact: true}).click();
   await page.getByRole("button", {name: "Square a8", exact: true}).click();
   await page.getByRole("button", {name: "Promote to knight", exact: true}).click();
