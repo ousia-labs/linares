@@ -105,8 +105,8 @@ test("main controls have at least 44px touch targets without enlarging icons", a
   await checkTargets(".mobile-header button, .tag-controls button, .home-footer button");
   await position(page, "t1").click();
   await checkTargets(".position-heading button");
-  await page.evaluate(() => document.fonts.ready.then(() => true));
-  expect(await page.locator(".position-heading span").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(page.locator(".position-heading .sketch-pencil")).toBeVisible();
+  await expect(page.locator(".position-heading")).toHaveText("");
   await page.getByRole("button", {name: "Explore starting position"}).click();
   await checkTargets(".position-heading button");
   await page.getByRole("button", {name: "Close board"}).click();
@@ -211,8 +211,8 @@ for (const appearance of ["light", "dark"] as const) {
     const dark = appearance === "dark";
     await expect(page.locator(".ios-app")).toHaveCSS("background-color", dark ? "rgb(37, 36, 34)" : "rgb(247, 246, 240)");
     await expect(page.locator(".mobile-header")).toHaveCSS("border-bottom-width", "0px");
-    await expect(page.locator(".position-open").first()).toHaveText("Starting position");
-    await expect(page.locator(".position-open").nth(1)).toHaveText("Untitled position");
+    await expect(page.locator(".position-open")).toHaveText(["", "", "", ""]);
+    await expect(page.locator(".position-open").first()).toHaveAccessibleName("Open position 1");
     await expect(page.locator(".home-footer button")).toHaveText("");
     const tags = page.locator(".tag-filters");
     expect(await tags.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);

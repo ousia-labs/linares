@@ -42,6 +42,8 @@
   max-width: 100%; margin-block: -4px; letter-spacing: inherit; border-radius: 6px;
 }
 .position-heading span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.position-heading:has(.sketch-pencil:only-child) { margin-inline-start: 15px; }
+.position-heading .sketch-pencil:only-child { margin-inline: auto; }
 .sketch-pencil { width: 20px; height: 20px; color: var(--muted); transform: rotate(6deg); }
 .position-preview .sketch-pencil { width: 17px; height: 17px; }
 .position-heading button:enabled:is(:hover, :focus-visible) .sketch-pencil { color: var(--accent); }

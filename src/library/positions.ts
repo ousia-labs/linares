@@ -1,9 +1,4 @@
 import type { Thread } from "../api";
-import { START } from "../board/board";
-
-export function defaultTitle(fen?: string) {
-  return fen === START ? "Starting position" : "Untitled position";
-}
 
 export function recentTags(threads: Thread[]): string[] {
   const used = new Map<string, number>();

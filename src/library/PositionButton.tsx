@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { Thread } from "../api";
-import { defaultTitle } from "./positions";
 import { BoardThumbnail } from "./BoardThumbnail";
 import { useTranslation } from "../i18n";
 
@@ -26,7 +25,7 @@ export function PositionButton({thread, number, disabled, editable, onOpen, onEd
     onEdit();
   }
   return <button className="position-open" disabled={disabled}
-    aria-label={t("Open position {number}", {number})} aria-description={thread.title || t(defaultTitle(thread.initialFen))}
+    aria-label={t("Open position {number}", {number})} aria-description={thread.title || undefined}
     onPointerDown={(event) => {
       cancelHold();
       held.current = false;
@@ -50,6 +49,6 @@ export function PositionButton({thread, number, disabled, editable, onOpen, onEd
       } else if (event.key === "Enter" || event.key === " ") held.current = false;
     }}>
     <BoardThumbnail fen={thread.initialFen} orientation={thread.playerSide} id={`library-${thread.id}`} />
-    <span className="position-title">{thread.title || t(defaultTitle(thread.initialFen))}</span>
+    {thread.title && <span className="position-title">{thread.title}</span>}
   </button>;
 }

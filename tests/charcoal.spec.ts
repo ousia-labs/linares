@@ -38,14 +38,48 @@ test("save, rename, and reopen a title without losing a chat draft or changing t
   expect(updates.at(-1).args).toEqual({id, title: "A better title"});
 });
 
-test("the chat title and analysis pencil edit the same saved position, even with a long title", async ({page}) => {
+test("titles can be omitted, added and cleared without generating a label", async ({page}) => {
+  await mockNative(page, true);
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", {name, exact: true}).click();
+  const title = page.getByLabel("Position title", {exact: true});
+  const heading = page.locator(".position-heading");
+  await openSetupBoard(page);
+  await click("Continue");
+  await expect(title).toHaveValue("");
+  await expect(title).not.toHaveAttribute("placeholder");
+  await click("Save position");
+  await expect(heading).toHaveText("");
+  await click("Edit position");
+  await title.fill("Club game");
+  await click("Close");
+  await expect(heading).toHaveText("Club game");
+  await click("Explore starting position");
+  await heading.locator("span").click();
+  await title.fill("   ");
+  await click("Close");
+  await expect(heading).toHaveText("");
+  await click("Close board");
+  await expect(heading).toHaveText("");
+  await click("Back to positions");
+  const tile = page.locator(".position-open");
+  await expect(tile).toHaveText("");
+  await tile.click();
+  await click("Edit position");
+  await expect(title).toHaveValue("");
+  await expect(title).not.toHaveAttribute("placeholder");
+  await click("Delete position");
+  await expect(page.locator(".position-preview")).toHaveText("");
+});
+
+test("the chat pencil and analysis pencil edit the same saved position, even with a long title", async ({page}) => {
   await mockNative(page);
   await page.setViewportSize({width: 320, height: 700});
   await page.goto("/");
   const click = (name: string) => page.getByRole("button", {name, exact: true}).click();
   await position(page, "t1").click();
   await page.getByLabel("Message", {exact: true}).fill("My draft");
-  await page.locator(".position-heading span").click();
+  await page.locator(".position-heading .sketch-pencil").click();
   const title = "A very long name for a favourite opening in my repertoire";
   await page.getByLabel("Position title").fill(title);
   await click("Close");
