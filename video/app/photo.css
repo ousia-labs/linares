@@ -7,14 +7,7 @@
 }
 .scan-print:before { content:""; position:absolute; inset:0; z-index:-1; background:var(--pencil) center/cover; opacity:.17 }
 .scan-print img,.photo-layer img,.compare-photo img { filter:saturate(.67) contrast(1.05) }
-.scan-mark { display:grid; grid-template-columns:repeat(2,3.8cqw); gap:.95cqw; margin-top:12.5cqw }
-.scan-mark i { height:3.8cqw; background:var(--fg); animation:read-mark 1.3s ease-in-out infinite }
-.scan-mark i:nth-child(2) { grid-row:2; background:var(--accent); animation-delay:.18s }
-.scan-mark i:last-child { grid-row:2; animation-delay:.36s }
-@keyframes read-mark { 0%,65%,100% { opacity:1 } 35% { opacity:.32 } }
-@media(prefers-reduced-motion:reduce) {
-  .scan-mark i { animation:none }
-}
+.reading .loading-mark { width:13.6cqw; margin-top:10cqw }
 
 .review .mast { height:34.5cqw }
 .review .naming { bottom:3.5cqw }

@@ -57,13 +57,9 @@ svg { flex-shrink: 0; }
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
-  background: #f4f4f0;
+  background: var(--canvas);
+  overflow: hidden;
 }
-:root[data-appearance="dark"] .launch-splash { background: #2c2c2c; }
-.launch-logo { width: 112px; height: 112px; fill: var(--thinking-ink); }
-.launch-blue { fill: #007a91; }
 .ios-app {
   width: 100%;
   height: var(--app-height, 100dvh);

@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { ArrowLeft, ChevronLeft, Sun, Moon, ChevronDown, Maximize2, Minimize2,
-  RotateCcw, MessageCircle, LayoutGrid, ChartNoAxesColumn, ChessKnight, Settings } from 'lucide-react';
+  RotateCcw, MessageCircle, LayoutGrid, ChartNoAxesColumn, ChessKnight, Settings, Pause, Play } from 'lucide-react';
 import { Chat, Analysis, useAnalysis, exampleVariations } from './Study.jsx';
 import { Library, useLibrary, sheetLinks } from './Library.jsx';
 import { paintBoard } from './board.js';
@@ -11,6 +11,8 @@ import './library.css';
 import { Preferences, usePreferences } from './Settings.jsx';
 import { PhotoFlow, photoHeading } from './Photo.jsx';
 import { goBackInReview } from './photo.js';
+import { LoadingStudies, loadingPage } from './LoadingStudies.jsx';
+import { randomLaunchScene } from '../../src/art/LaunchArtwork';
 
 const studies = [
   {id:'lead', name:'Graphite'},
@@ -21,7 +23,7 @@ const charcoalModes = [
   {id:'light', name:'Light', medium:'coal', theme:'day', icon:Sun},
   {id:'dark', name:'Dark', medium:'coal', theme:'night', icon:Moon}
 ];
-const views = [['Positions', LayoutGrid],['Chat',MessageCircle],['Analysis',ChartNoAxesColumn],['Pieces',ChessKnight]];
+const views = [['Positions', LayoutGrid],['Chat',MessageCircle],['Analysis',ChartNoAxesColumn],['Pieces',ChessKnight],['Loading',Mark]];
 
 function Mark(){
   return <svg viewBox="0 0 80 80" className="mark" aria-hidden="true">
@@ -99,6 +101,8 @@ function Specimens({medium,color,dark,switchSide}){
 }
 
 function viewFromURL(){
+  const loading=loadingPage(location.hash);
+  if(loading)return loading;
   if(location.hash==='#explore')return 'Explore';
   if(location.hash==='#variations')return 'Variations';
   if(sheetLinks[location.hash]||location.hash==='#settings') return 'Positions';
@@ -109,14 +113,25 @@ function App(){
   const lib=useLibrary(prefs.t);
   const [requested,showScreen]=useState(viewFromURL);
   const analysisLink=requested==='Explore'||requested==='Variations';
-  const screen=!lib.items.length && requested!=='Pieces' ? 'Positions' : analysisLink?'Analysis':requested;
+  const screen=requested.startsWith('loading-')?'Loading':
+    !lib.items.length && (requested==='Chat'||requested==='Analysis'||analysisLink) ? 'Positions' : analysisLink?'Analysis':requested;
+  const [paused,pause]=useState(false);
+  const [replay,restart]=useState(0);
+  const [shuffled,shuffle]=useState(randomLaunchScene);
+  const [night,setNight]=useState(()=>matchMedia('(prefers-color-scheme: dark)').matches);
   const photoScreen=screen==='Positions' && (lib.pane==='processing'||lib.pane==='review');
   const [charcoal,compare]=useState(()=>new URLSearchParams(location.search).get('style')==='charcoal');
   const styles=charcoal ? charcoalModes : studies;
   const [dark,setDark]=useState(false);
+  function replayLoading(next) {
+    if(next==='Loading')shuffle(randomLaunchScene);
+    pause(false);
+    restart(n=>n+1);
+  }
   function setScreen(next) {
     if(prefs.page)prefs.close();
     lib.close();
+    if(next==='Loading')replayLoading(next);
     showScreen(next);
     history.replaceState(null,'','#'+next.toLowerCase());
   }
@@ -179,26 +194,34 @@ function App(){
     Pieces:{title:'Piece set',sub:'Light and dark squares',back:()=>setScreen(sample?'Chat':'Positions')},
     Analysis:{title:sample?.name,back:()=>setScreen('Chat'),backName:prefs.t('Close board')}
   }[screen];
-  return <div className={'studio '+(focus?'solo':'')} data-color={color}>
+  return <div className={'studio '+(focus&&screen!=='Loading'?'solo':'')} data-color={color}>
     <header className="toolbar">
       <div className="brand">
         <h1><Mark/>Linares</h1>
-        <label className="study-picker">
+        {screen==='Loading'?<div className="load-themes" role="group" aria-label="Appearance">
+          <button aria-pressed={!night} title="Light" aria-label="Light" onClick={()=>setNight(false)}><Sun/></button>
+          <button aria-pressed={night} title="Dark" aria-label="Dark" onClick={()=>setNight(true)}><Moon/></button>
+        </div>:<label className="study-picker">
           <select aria-label="Compare designs" value={charcoal?'charcoal':'all'} onChange={e=>chooseStudy(e.target.value)}>
             <option value="all">All studies</option>
             <option value="charcoal">Charcoal</option>
           </select>
           <ChevronDown/>
-        </label>
+        </label>}
       </div>
       <nav className="tabs" aria-label="Screen">
         {views.map(([name,Icon])=><button key={name} disabled={!sample&&(name==='Chat'||name==='Analysis')} onClick={()=>setScreen(name)} aria-pressed={screen===name}><Icon/>{name}</button>)}
       </nav>
-      <div className="colors" role="group" aria-label="Board color">
+      {screen==='Loading'?<div className="playback" role="group" aria-label="Loading animation">
+        <Action name={paused?'Play':'Pause'} icon={paused?Play:Pause} onClick={()=>pause(!paused)}/>
+        <button onClick={()=>replayLoading(requested)}><RotateCcw/>Replay</button>
+      </div>:<div className="colors" role="group" aria-label="Board color">
         Board
         {['blue','green'].map(name=><button aria-pressed={name===color} aria-label={name+' squares'} key={name} onClick={()=>tint(name)} title={name+' squares'}><span className={name}/></button>)}
-      </div>
+      </div>}
     </header>
+    {screen==='Loading'?<LoadingStudies page={requested} navigate={setScreen} dark={night} setNight={setNight}
+      paused={paused} replay={replay} shuffled={shuffled} label={prefs.t('Opening')}/>:<>
     <nav className="compact" aria-label={charcoal?'Appearance':'Art style'}>
       {styles.map(({id,name,icon:Icon})=><button key={id} aria-pressed={(focus||mobile)===id} onClick={()=>{select(id); if(focus)enlarge(id)}}>{Icon && <Icon/>}{name}</button>)}
     </nav>
@@ -221,6 +244,7 @@ function App(){
           </div>
         </section>)}
     </main>
+    </>}
   </div>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

@@ -8,6 +8,7 @@ import { paintBoard } from './board.js';
 import { pieceImage } from './pieces.js';
 import { PieceButton, PieceArt } from './Setup.jsx';
 import { fitPhone } from './Sheet.jsx';
+import { LoadingMark } from './LoadingMark.jsx';
 import './photo.css';
 
 const strings={
@@ -34,7 +35,7 @@ function Reading({lib}){
     <div className="scan-print">
       <img src={photos[lib.photo.index]} alt={lib.t('Imported chess position')}/>
     </div>
-    <div className="scan-mark" role="status" aria-label={lib.t('Recognizing position')}><i/><i/><i/></div>
+    <LoadingMark label={lib.t('Recognizing position')}/>
   </div>;
 }
 
