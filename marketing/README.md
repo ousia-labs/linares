@@ -40,8 +40,9 @@ centers just the privacy and terms links.
   responsive illustrations and scrolling on the homepage.
 - The build includes GSAP, ScrollTrigger and ScrollSmoother in the homepage
   script, served locally with their license headers. ScrollTrigger ties both
-  fades to the same scroll position. ScrollSmoother eases desktop scrolling
-  and leaves touch movement native.
+  fades to the same scroll position. ScrollSmoother uses 0.8 seconds of smoothing
+  on desktop and 0.3 seconds on touchscreens. On touch devices the page snaps
+  to the next or previous section after scrolling 20% of the viewport height.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
 - `assets/` contains the brand vectors, film (`linares.mp4`), poster
   (`knight.jpg`) and three WebP illustrations. The build and local preview

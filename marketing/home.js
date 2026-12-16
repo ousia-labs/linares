@@ -84,11 +84,11 @@ function startWalkthrough() {
     const root = document.documentElement;
     const panels = [...document.querySelectorAll("main [data-panel]")];
     root.classList.add("guided-scroll");
-    const smoother = ScrollSmoother.create({ smooth: .8 });
+    const smoother = ScrollSmoother.create({ smooth: .8, smoothTouch: .3 });
     const events = new AbortController();
     const options = { signal: events.signal };
 
-    // On desktop the smooth wrapper is fixed. Keep anchor navigation on
+    // When smoothing is active the wrapper is fixed. Keep anchor navigation on
     // the document so the browser can't scroll the wrapper independently.
     if (smoother.smooth()) {
       smoother.wrapper().style.overflow = "clip";
@@ -122,7 +122,7 @@ function startWalkthrough() {
     // Let a single mouse-wheel notch move a full page on a large display.
     // Touch needs more leeway to distinguish a swipe from a small drag.
     function snapTo(progress, trigger) {
-      const threshold = ScrollTrigger.isTouch === 1 ? .35 : Math.min(.32, 90 / innerHeight);
+      const threshold = ScrollTrigger.isTouch === 1 ? .2 : Math.min(.32, 90 / innerHeight);
       return trigger.direction > 0 ? Number(progress >= threshold) : Number(progress > 1 - threshold);
     }
 
