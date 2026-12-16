@@ -18,6 +18,8 @@
   <script src="{{HOME_SCRIPT}}" defer></script>
 </head>
 <body>
+<div id="smooth-wrapper">
+<div id="smooth-content">
   <a class="skip-link" href="#main">{{SKIP_LINK}}</a>
   {{HEADER}}
   <main id="main">
@@ -86,9 +88,12 @@
       </h2>
       <div class="downloads" aria-label="{{DOWNLOADS_LABEL}}">{{DOWNLOAD_BUTTONS}}</div>
       <p class="source-note">{{OPEN_SOURCE_BODY}}</p>
+      {{GITHUB_LINK}}
       {{AVAILABILITY_NOTICE}}
     </section>
   </main>
   {{FOOTER}}
+</div>
+</div>
 </body>
 </html>

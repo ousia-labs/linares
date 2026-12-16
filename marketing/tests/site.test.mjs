@@ -34,8 +34,8 @@ test("all supported catalogues render usable pages without invented destinations
       assert.match(content, new RegExp(`<html lang="${code}">`));
       assert.equal((content.match(/<h1\b/g) ?? []).length, 1);
       assert.doesNotMatch(content, /\{\{|rel="canonical"|href="mailto:|href="https:\/\/github.com\//);
-      assert.match(content, /class="github-link" role="img"/);
       const header = content.match(/<header class="site-header wrap">([\s\S]*?)<\/header>/)[1];
+      assert.doesNotMatch(header, /github-link/);
       const current = page === "faq/" ? "page" : "false";
       assert.ok(header.includes(`class="faq-link" href="${path}faq/" aria-current="${current}">FAQs</a>`));
       for (const target of ["privacy/", "terms/"]) assert.ok(content.includes(`href="/${prefix}${target}"`));
@@ -59,12 +59,16 @@ test("all supported catalogues render usable pages without invented destinations
 test("the film, illustrations and downloads are localized and self-contained", async () => {
   const pages = await renderSite(local);
   const catalogues = await loadCatalogues();
+  for (const library of ["GSAP", "ScrollTrigger", "ScrollSmoother"]) {
+    assert.ok(pages["home.js"].includes("* " + library + " "), "missing local " + library + " build");
+  }
   for (const {code, path} of languages) {
     const html = pages[path.slice(1) + "index.html"];
     const copy = catalogues[code];
     assert.match(html, /href="\/home\.css\?v=[a-f0-9]{16}"/);
     assert.match(html, /<script src="\/home\.js\?v=[a-f0-9]{16}" defer><\/script>/);
     assert.equal((html.match(/<script\b/g) ?? []).length, 1);
+    assert.match(html, /<div id="smooth-wrapper">\s*<div id="smooth-content">[\s\S]*<main id="main">/);
     assert.match(html, /<video controls playsinline preload="none" muted poster="\/assets\/knight\.jpg"/);
     assert.match(html, /src="\/assets\/linares\.mp4"/);
     for (const [, file] of html.matchAll(/(?:src|poster)="\/([^"?]+)/g)) assert.ok(pages[file], file);
@@ -79,7 +83,7 @@ test("the film, illustrations and downloads are localized and self-contained", a
       assert.ok(html.includes(renderTemplate("{{" + key + "}}", copy)), code + " " + key);
     }
     assert.doesNotMatch(html, /127\.0\.0\.1|localhost|\.local\/|<summary>[^<]*<span class="disclosure"/);
-    assert.doesNotMatch(html.slice(html.indexOf('id="availability"')), /github\.com/i);
+    assert.match(html, /<p class="source-note">[^<]+<\/p>\s*<span class="github-link" role="img"/);
     for (const route of ["android", "ios", "terms", "privacy"]) {
       assert.doesNotMatch(pages[path.slice(1) + route + "/index.html"], /<script\b|<video\b/);
     }
@@ -155,8 +159,10 @@ test("beta onboarding keeps real first-step links and leaves missing downloads d
 
 test("GitHub and public contact details are explicit, validated and escaped", async () => {
   const pages = await renderSite({ ...local, githubUrl: "https://github.com/example/linares", contactName: 'Robin & <Team>', contactEmail: 'contact+privacy@example.test' });
-  for (const page of ["index.html", "privacy/index.html", "terms/index.html", "404.html"]) {
-    assert.match(pages[page], /class="github-link" href="https:\/\/github.com\/example\/linares"/);
+  for (const {path} of languages) {
+    const home = pages[path.slice(1) + "index.html"];
+    assert.equal(home.match(/class="github-link"/g)?.length, 1);
+    assert.match(home, /<p class="source-note">[^<]+<\/p>\s*<a class="github-link" href="https:\/\/github\.com\/example\/linares" aria-label="[^"]+"/);
   }
   assert.match(pages["privacy/index.html"], /Robin &amp; &lt;Team&gt;/);
   assert.match(pages["terms/index.html"], /href="mailto:contact%2Bprivacy%40example.test"/);

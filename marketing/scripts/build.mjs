@@ -7,6 +7,17 @@ import { languages, loadCatalogues, escapeHtml, renderTemplate, languageMenu } f
 export const root = fileURLToPath(new URL("../", import.meta.url));
 export const output = join(root, "dist");
 const text = (path) => readFile(join(root, path), "utf8");
+// Keep the browser builds (including their license headers) in the same
+// content-hashed, same-origin script as the home page.
+async function homeBundle() {
+  const scripts = await Promise.all([
+    readFile(new URL(import.meta.resolve("gsap/dist/gsap.min.js")), "utf8"),
+    readFile(new URL(import.meta.resolve("gsap/dist/ScrollTrigger.min.js")), "utf8"),
+    readFile(new URL(import.meta.resolve("gsap/dist/ScrollSmoother.min.js")), "utf8"),
+    text("home.js"),
+  ]);
+  return scripts.join("\n;\n");
+}
 const versioned = (path, contents) => path + "?v=" + createHash("sha256").update(contents).digest("hex").slice(0, 16);
 export const media = {
   "assets/linares.mp4": "video/mp4",
@@ -50,7 +61,7 @@ export async function renderSite(rawSettings) {
     text("assets/github.svg"), text("assets/favicon.svg"), text("assets/OCTICONS-LICENSE.txt"), text("_headers"), loadCatalogues(),
   ]);
   const [homeStyles, homeScript, header, faq] = await Promise.all([
-    text("home.css"), text("home.js"), text("header.html"), text("faq.html"),
+    text("home.css"), homeBundle(), text("header.html"), text("faq.html"),
   ]);
   const resources = {
     STYLESHEET: versioned("/styles.css", styles),

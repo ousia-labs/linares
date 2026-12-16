@@ -6,10 +6,11 @@ existing three-square mark, cream/charcoal/blue palette and system fonts.
 
 ## Run locally
 
-Requires Node 22 or newer. No dependencies or account setup are needed.
+Requires Node 22 or newer. Install the site's dependencies from the marketing directory.
 
 ```sh
 cd marketing
+npm ci
 npm test
 npm run preview
 ```
@@ -21,8 +22,8 @@ English is `/`, Spanish `/es/`, Catalan `/ca/`, German `/de/`, French `/fr/`,
 Italian `/it/` and European Portuguese `/pt/`, matching the app’s languages.
 The homepage opens with a muted film. A standalone “How it works” title precedes
 three illustrated steps, then platform downloads. Scrolling in either direction
-fades out the current section and brings the adjacent one into view. With JavaScript disabled, the
-video has native controls and all sections remain readable. Reduced motion
+fades out the current section and brings the adjacent one into view. With
+JavaScript disabled, the video has native controls and all sections remain readable. Reduced motion
 disables autoplay and scroll effects.
 The header links to `/faq/` in the current language. All three answers are
 visible on that page without JavaScript or scroll effects.
@@ -37,6 +38,10 @@ centers just the privacy and terms links.
   `android.html`, `ios.html`, `privacy.html`, `terms.html` and `404.html`.
 - `styles.css` provides shared styles. `home.css` and `home.js` handle the film,
   responsive illustrations and scrolling on the homepage.
+- The build includes GSAP, ScrollTrigger and ScrollSmoother in the homepage
+  script, served locally with their license headers. ScrollTrigger ties both
+  fades to the same scroll position. ScrollSmoother eases desktop scrolling
+  and leaves touch movement native.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
 - `assets/` contains the brand vectors, film (`linares.mp4`), poster
   (`knight.jpg`) and three WebP illustrations. The build and local preview
@@ -62,7 +67,7 @@ must join the group and opt into the Play test with the same Google account.
 The second step links to the configured Google Play listing. The iPhone page
 uses the configured TestFlight invitation.
 
-The GitHub mark sits beside the language menu and links to
+The GitHub mark sits below “Free and open source” on the download screen and links to
 `https://github.com/ousia-labs/linares`, configured through `githubUrl`.
 Setting that value to null renders an accessible, labelled non-link.
 Set `contactName` and `contactEmail` together to add the public
@@ -96,6 +101,7 @@ existing local login, never in the repository.
 With Wrangler available and logged into the owner's Cloudflare account, run:
 
 ```sh
+npm ci
 npm run build
 npm test
 wrangler pages deploy dist --project-name linares --branch main

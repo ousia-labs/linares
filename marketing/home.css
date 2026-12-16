@@ -220,17 +220,17 @@
 }
 #availability .downloads { width: 100%; margin-top: clamp(36px, 6svh, 56px); }
 #availability .source-note { margin-top: 20px; font-size: .9375rem; }
+.github-link { display: grid; place-items: center; width: 44px; height: 44px; margin: 4px auto 0; }
+.github-link svg { width: 24px; height: 24px; }
+a.github-link:hover { color: var(--blue); }
+.github-link[role="img"] { color: var(--muted); }
 
 /* Use the same panel positions in both scroll directions. */
 @media screen and (prefers-reduced-motion: no-preference) {
   html.guided-scroll {
     scroll-padding-top: 0;
     overflow-anchor: none;
-  }
-  html.guided-scroll.touch-scroll { scroll-snap-type: y mandatory; }
-  .guided-scroll :is(.site-header, [data-panel]) {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-behavior: auto;
   }
   .guided-scroll .walkthrough { padding-block: 0; }
   .guided-scroll .workflow-intro { margin-bottom: 0; }
@@ -240,7 +240,6 @@
     align-content: center;
     padding-block: clamp(24px, 4svh, 52px);
   }
-  .guided-scroll .site-footer { scroll-snap-align: end; }
   /* Leave room for the legal links on the download screen. */
   .guided-scroll #availability {
     min-height: calc(100dvh - 85px);
@@ -253,15 +252,7 @@
     .guided-scroll .illustrated-steps > li { padding-block: 16px; row-gap: 16px; }
     .guided-scroll .illustrated-steps li img { max-height: 49svh; object-fit: contain; }
   }
-  /* Soften discrete wheel ticks. Touch already interpolates each swipe. */
-  .guided-scroll:not(.touch-scroll) :is(.film-wrap, .revealed) { transition: opacity 65ms linear; }
-  .awaiting-reveal:not(:focus-within) { opacity: 0; pointer-events: none; }
-  /* The moving artwork must not extend the document past the download links. */
-  .revealed { overflow: clip; }
-  .from-above { --entry-offset: -34svh; }
-  .revealed > * { animation: step-in 1650ms cubic-bezier(.26, .12, .23, 1); }
-  @keyframes step-in {
-    from { opacity: 0; transform: translateY(var(--entry-offset, 34svh)); }
-    to { opacity: 1; transform: translateY(0); }
+  .guided-scroll :is(.film-wrap, [data-panel]) {
+    opacity: min(var(--enter, 1), var(--leave, 1));
   }
 }

@@ -9,5 +9,8 @@
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
     "preview": "npm run build && node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "gsap": "3.15.1"
   }
 }
