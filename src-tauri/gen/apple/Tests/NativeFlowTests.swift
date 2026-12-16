@@ -160,14 +160,28 @@ private final class LibrarySelection: NSObject {
     func testLaunchPaletteInBothDeviceAppearances() throws {
         let name = try unwrap(Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String)
         let screen = try unwrap(UIStoryboard(name: name, bundle: .main).instantiateInitialViewController())
+        XCTAssertEqual(screen.view.subviews.count, 1)
         let logo = try unwrap(screen.view.subviews.first)
         XCTAssertEqual(logo.subviews.count, 3)
-        XCTAssertEqual(logo.subviews.last?.frame, CGRect(x: 21, y: 57.75, width: 31.5, height: 31.5))
+        for size in [CGSize(width: 402, height: 874), CGSize(width: 844, height: 390), CGSize(width: 768, height: 1024)] {
+            screen.view.frame = CGRect(origin: .zero, size: size)
+            screen.view.layoutIfNeeded()
+            let side: CGFloat = 80
+            XCTAssertEqual(logo.center.x, size.width * 0.5, accuracy: 0.5)
+            XCTAssertEqual(logo.center.y, size.height * 0.5, accuracy: 0.5)
+            XCTAssertEqual(logo.bounds.width, side, accuracy: 0.5)
+            XCTAssertEqual(logo.bounds.height, side, accuracy: 0.5)
+            let blue = try unwrap(logo.subviews.last)
+            XCTAssertEqual(blue.frame.minX, 0, accuracy: 0.5)
+            XCTAssertEqual(blue.frame.minY, side * 0.55, accuracy: 0.5)
+            XCTAssertEqual(blue.frame.width, side * 0.45, accuracy: 0.5)
+        }
         for style: UIUserInterfaceStyle in [.light, .dark] {
             screen.overrideUserInterfaceStyle = style
-            let canvas: [CGFloat] = style == .dark ? [44, 44, 44] : [244, 244, 240]
-            let ink: [CGFloat] = style == .dark ? [238, 238, 238] : [44, 44, 44]
-            for (color, components) in [(screen.view.backgroundColor, canvas), (UIColor(named: "LaunchInk"), ink)] {
+            let canvas: [CGFloat] = style == .dark ? [37, 36, 34] : [247, 246, 240]
+            let ink: [CGFloat] = style == .dark ? [255, 253, 246] : [35, 35, 32]
+            let accent: [CGFloat] = style == .dark ? [107, 200, 220] : [4, 124, 148]
+            for (color, components) in [(screen.view.backgroundColor, canvas), (logo.subviews[0].backgroundColor, ink), (logo.subviews[2].backgroundColor, accent)] {
                 let resolved = try unwrap(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
                 var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
                 XCTAssertTrue(resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
@@ -204,13 +218,23 @@ private final class LibrarySelection: NSObject {
         try await click("Close")
     }
 
+    func testPageScaleStaysFixed() async throws {
+        try await waitFor("Boolean(document.querySelector('.ios-app:not([inert])'))")
+        XCTAssertEqual(web.scrollView.zoomScale, 1, accuracy: 0.001)
+        XCTAssertEqual(web.scrollView.minimumZoomScale, 1, accuracy: 0.001)
+        XCTAssertEqual(web.scrollView.maximumZoomScale, 1, accuracy: 0.001)
+    }
+
     func testNativeLaunchAndLocalPersistence() async throws {
         let bootstrap = try unwrap(try await invoke("bootstrap") as? [String: Any])
         XCTAssertEqual(bootstrap["platform"] as? String, "ios")
         XCTAssertEqual(bootstrap["nativeSplash"] as? Bool, true)
         XCTAssertEqual(bootstrap["analysisAvailable"] as? Bool, true)
-        _ = try await invoke("finish_launch")
-        try await Task.sleep(nanoseconds: 1_600_000_000)
+        try await waitFor("Boolean(document.querySelector('.ios-app:not([inert])'))")
+        for _ in 0..<40 {
+            if !web.subviews.contains(where: { $0.accessibilityIdentifier == "launch-splash" }) { break }
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
         let reactSplashCount = try await js("return document.querySelectorAll('.launch-splash').length") as? Int
         XCTAssertEqual(reactSplashCount, 0)
         XCTAssertFalse(web.subviews.contains { $0.accessibilityIdentifier == "launch-splash" })

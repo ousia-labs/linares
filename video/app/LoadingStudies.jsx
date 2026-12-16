@@ -5,7 +5,11 @@ import whiteKnight from '../../src/art/wN.webp';
 import knight from './loading-square.png';
 import rook from './loading-rook.png';
 import headerKnight from '../../src/art/header-knight.png';
-import { LaunchArtwork, launchScenes } from '../../src/art/LaunchArtwork';
+import { LaunchArtwork } from '../../src/art/LaunchArtwork';
+import court from '../../src/art/launch/court.webp';
+import bend from '../../src/art/launch/bend.webp';
+import rivals from '../../src/art/launch/rivals.webp';
+import gambit from '../../src/art/launch/gambit.webp';
 import queen from './loading-square-queen.png';
 import rooks from './loading-square-rooks.png';
 import bishops from './loading-square-bishops.png';
@@ -146,6 +150,16 @@ function KnightMove({paused,dark}){
   </svg>;
 }
 
+const launchScenes = [
+  {name:'Court',image:court},
+  {name:'Bend',image:bend},
+  {name:'Rivals',image:rivals},
+  {name:'Gambit',image:gambit,art:'gambit'}
+];
+export function randomLaunchScene(previous){
+  const choices=launchScenes.filter(scene=>scene!==previous);
+  return choices[Math.floor(Math.random()*choices.length)];
+}
 const blueSquare=[
   {id:'Loading',name:'Random'},
   ...launchScenes.map(scene=>({...scene,id:'loading-'+scene.name.toLowerCase()}))

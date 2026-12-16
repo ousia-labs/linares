@@ -11,7 +11,8 @@ import { useAppearance } from "./settings/useAppearance";
 import { Dialog } from "./ui/Dialog";
 import { PositionHeading, PositionTitle } from "./library/PositionTitle";
 import { SourceIcon, SketchBin } from "./art/Sketches";
-import { LaunchArtwork, randomLaunchScene } from "./art/LaunchArtwork";
+import { LaunchArtwork } from "./art/LaunchArtwork";
+import rook from "../video/app/loading-rook.png";
 import { PositionButton } from "./library/PositionButton";
 import { TagPicker } from "./library/TagPicker";
 import { matchesTags, recentTags, visibleTags } from "./library/positions";
@@ -26,8 +27,8 @@ function App() {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [analysisAvailable, setAnalysisAvailable] = useState(true);
   const [platform, setPlatform] = useState(window.__LINARES_PLATFORM__ ?? "");
-  const [launchScene, setLaunchScene] = useState(() => isNative ? randomLaunchScene() : null);
-  const loading = launchScene !== null;
+  const [loading, setLoading] = useState(isNative);
+  const nativeLaunch = window.__LINARES_PLATFORM__ === "ios" || window.__LINARES_PLATFORM__ === "android";
   const [error, setError] = useState("");
   const preferences = useSettings(setError);
   const { settings, auth } = preferences;
@@ -103,20 +104,23 @@ function App() {
   useEffect(() => {
     if (!isNative || initial.current) return;
     initial.current = true;
-    // Both mobile hosts wait for a painted WebView frame before lifting their logo.
-    // Hand off to the drawing now, while bootstrap is still running.
     const report = (failure: unknown) => setError(errorText(failure));
-    void call("finish_launch").catch(report);
-    // Let a fast launch finish the short reveal, without waiting on the model list.
-    const reveal = new Promise<void>(resolve => setTimeout(resolve, 450));
+    if (!nativeLaunch) void call("finish_launch").catch(report);
+    const reveal = nativeLaunch ? undefined : new Promise<void>(resolve => setTimeout(resolve, 450));
     void refresh()
       .then(data => {
         void preferences.initialize(data).catch(report);
         return reveal;
       })
       .catch(report)
-      .finally(() => setLaunchScene(null));
+      .finally(() => setLoading(false));
   }, []);
+
+  // Both mobile platforms keep their native launch screen through the first render.
+  useEffect(() => {
+    if (!isNative || !nativeLaunch || loading) return;
+    void call("finish_launch").catch(failure => setError(errorText(failure)));
+  }, [nativeLaunch, loading]);
 
   const usedTags = useMemo(() => recentTags(threads), [threads]);
   const customTags = usedTags.filter(tag => !colorTags.includes(tag));
@@ -223,8 +227,8 @@ function App() {
 
   return (
     <LanguageContext.Provider value={settings.outputLanguage}>
-    {launchScene && <div className="launch-splash" role="status" aria-label={t("Opening")}>
-      <LaunchArtwork image={launchScene.image} dark={appearanceState.appearance === "dark"} />
+    {loading && !nativeLaunch && <div className="launch-splash" role="status" aria-label={t("Opening")}>
+      <LaunchArtwork className="rook" image={rook} dark={appearanceState.appearance === "dark"} />
     </div>}
     <div className={`ios-app ${boardView ? "board-screen" : ""} ${composerFocused ? "keyboard-open" : ""}`} data-theme={settings.theme} inert={loading}>
       {boardView && <BoardFlow boardView={boardView} thread={currentPosition} onEdit={editPosition}

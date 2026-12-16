@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,13 +69,24 @@ class AppearanceTest {
                 shell("cmd uimode night ${if (dark) "yes" else "no"}")
                 val mode = if (dark) "dark" else "light"
                 waitFor(web, "window.__LINARES_PLATFORM__ === 'android' && document.documentElement.dataset.appearance === '$mode' && !document.querySelector('.ios-app[inert]')")
-                assertEquals(if (dark) "\"rgb(44, 44, 44)\"" else "\"rgb(244, 244, 240)\"",
+                assertEquals(if (dark) "\"rgb(37, 36, 34)\"" else "\"rgb(247, 246, 240)\"",
                     evaluate(web, "getComputedStyle(document.querySelector('.ios-app')).backgroundColor"))
+                assertEquals("0", evaluate(web, "document.querySelectorAll('.launch-splash, .motes').length"))
                 scenario.onActivity { activity ->
+                    assertFalse(web.settings.supportZoom())
                     assertEquals(dark, activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
-                    assertEquals(if (dark) Color.rgb(44, 44, 44) else Color.rgb(244, 244, 240), activity.getColor(R.color.launch_canvas))
-                    assertEquals(if (dark) Color.rgb(238, 238, 238) else Color.rgb(44, 44, 44), activity.getColor(R.color.launch_ink))
-                    assertFalse(activity.getDrawable(R.drawable.launch_logo) is Animatable)
+                    assertEquals(if (dark) Color.rgb(37, 36, 34) else Color.rgb(247, 246, 240), activity.getColor(R.color.launch_canvas))
+                    val logo = requireNotNull(activity.getDrawable(R.drawable.launch_logo))
+                    assertFalse(logo is Animatable)
+                    assertEquals(288f, logo.intrinsicWidth / activity.resources.displayMetrics.density, 1f)
+                    val pixels = logo.toBitmap(288, 288)
+                    val ink = if (dark) Color.rgb(255, 253, 246) else Color.rgb(35, 35, 32)
+                    val accent = if (dark) Color.rgb(107, 200, 220) else Color.rgb(4, 124, 148)
+                    assertEquals(ink, pixels.getPixel(122, 122))
+                    assertEquals(ink, pixels.getPixel(166, 166))
+                    assertEquals(accent, pixels.getPixel(122, 166))
+                    assertEquals(Color.TRANSPARENT, pixels.getPixel(166, 122))
+                    assertEquals(Color.TRANSPARENT, pixels.getPixel(144, 144))
                     val bars = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
                     assertEquals(!dark, bars.isAppearanceLightStatusBars)
                     assertEquals(!dark, bars.isAppearanceLightNavigationBars)

@@ -11,8 +11,7 @@ import './library.css';
 import { Preferences, usePreferences } from './Settings.jsx';
 import { PhotoFlow, photoHeading } from './Photo.jsx';
 import { goBackInReview } from './photo.js';
-import { LoadingStudies, loadingPage } from './LoadingStudies.jsx';
-import { randomLaunchScene } from '../../src/art/LaunchArtwork';
+import { LoadingStudies, loadingPage, randomLaunchScene } from './LoadingStudies.jsx';
 
 const studies = [
   {id:'lead', name:'Graphite'},

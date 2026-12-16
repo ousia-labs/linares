@@ -34,6 +34,12 @@
   filter: brightness(.81) contrast(1.13) saturate(1.35);
   mix-blend-mode: normal;
 }
+.labyrinth-load.rook .passage {
+  filter: grayscale(.85) contrast(1.09) brightness(1.16);
+}
+.labyrinth-load.rook[data-dark=true] .passage {
+  filter: brightness(.8) contrast(1.14) saturate(.35);
+}
 /* Keep the whole drawing visible on tablets and landscape windows. */
 @container (aspect-ratio > 3/5) {
   .labyrinth-load[data-dark] .passage {
@@ -52,14 +58,6 @@
   background: radial-gradient(ellipse 32% 67% at 45% 45%, #fff7dd, transparent 90%);
   mix-blend-mode: soft-light;
 }
-.labyrinth-load .motes {
-  position: absolute;
-  bottom: 16%;
-  width: 100%;
-  height: 52%;
-  fill: currentColor;
-  opacity: .66;
-}
 .labyrinth-load .film-signature {
   position: absolute;
   width: 100%;
@@ -75,15 +73,9 @@
   .labyrinth-load .passage { animation: launch-reveal 450ms ease-out; }
   .labyrinth-load .passage::after { animation: launch-light 2.1s ease-in-out infinite alternate; }
   .labyrinth-load .launch-blue { animation: launch-pulse 2.1s ease-in-out infinite alternate; }
-  .labyrinth-load .motes circle { animation: launch-drift linear infinite; }
-  .labyrinth-load[data-paused=true] :is(.passage, .launch-blue, circle),
+  .labyrinth-load[data-paused=true] :is(.passage, .launch-blue),
   .labyrinth-load[data-paused=true] .passage::after { animation-play-state: paused; }
 }
 @keyframes launch-reveal { from { opacity: .55; } }
 @keyframes launch-light { from { opacity: .12; } to { opacity: .49; } }
 @keyframes launch-pulse { from { opacity: .64; } to { opacity: 1; } }
-@keyframes launch-drift {
-  0%, 100% { opacity: 0; }
-  50% { opacity: .67; transform: translate(2px, -14px); }
-  100% { transform: translateY(-28px); }
-}

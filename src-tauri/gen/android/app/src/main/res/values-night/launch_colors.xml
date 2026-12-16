@@ -1,5 +1,6 @@
 <resources>
-    <color name="launch_canvas">#2C2C2C</color>
-    <color name="launch_ink">#EEEEEE</color>
+    <color name="launch_canvas">#252422</color>
+    <color name="launch_ink">#FFFDF6</color>
+    <color name="launch_accent">#6BC8DC</color>
     <bool name="launch_light_system_bars">false</bool>
 </resources>

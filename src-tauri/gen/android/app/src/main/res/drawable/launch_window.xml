@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9–11 use the starting window instead of the SplashScreen API. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_canvas"/>
+    <item android:drawable="@drawable/launch_logo" android:gravity="center"/>
+</layer-list>

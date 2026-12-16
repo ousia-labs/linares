@@ -5,6 +5,8 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -12,7 +14,7 @@ import androidx.activity.enableEdgeToEdge
 class MainActivity : TauriActivity() {
   private lateinit var webView: WebView
   private var launchReady = false
-  private var dismissSplash: (() -> Unit)? = null
+  private var splashView: View? = null
   private val launchTimeout = Runnable { dismissLaunch() }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,21 +25,30 @@ class MainActivity : TauriActivity() {
     updateAppearance()
     super.onCreate(savedInstanceState)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      // Keep Android's starting window over the WebView while the first page paints.
       splashScreen.setOnExitAnimationListener { splash ->
         updateAppearance()
-        dismissSplash = {
-          splash.remove()
-          updateAppearance()
-        }
-        // A failed WebView/bootstrap must not leave the system splash stuck.
-        window.decorView.postDelayed(launchTimeout, 5000L)
-        if (launchReady) dismissLaunch()
+        holdSplash(splash)
       }
+    } else {
+      // Android 9–11 remove the starting window at the first Activity draw.
+      // Keep the same centered drawable in place while the WebView loads.
+      val decor = window.decorView as ViewGroup
+      val splash = View(this).apply { setBackgroundResource(R.drawable.launch_window) }
+      decor.addView(splash, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+      holdSplash(splash)
     }
+  }
+
+  private fun holdSplash(splash: View) {
+    splashView = splash
+    if (launchReady) dismissLaunch()
+    else window.decorView.postDelayed(launchTimeout, 5000L)
   }
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    webView.settings.setSupportZoom(false)
     this.webView = webView
     updateAppearance()
   }
@@ -48,11 +59,12 @@ class MainActivity : TauriActivity() {
   }
 
   fun finishLaunch() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || launchReady) return
+    if (launchReady) return
     webView.postVisualStateCallback(0L, object : WebView.VisualStateCallback() {
       override fun onComplete(requestId: Long) {
         launchReady = true
-        dismissLaunch()
+        // The visual state is ready for the next draw. Keep the cover for that frame.
+        webView.postOnAnimation { dismissLaunch() }
       }
     })
   }
@@ -67,15 +79,22 @@ class MainActivity : TauriActivity() {
   }
 
   private fun dismissLaunch() {
-    val dismiss = dismissSplash ?: return
-    dismissSplash = null
+    val splash = splashView ?: return
+    splashView = null
     window.decorView.removeCallbacks(launchTimeout)
-    dismiss()
+    splash.animate().alpha(0f).setDuration(150L).withEndAction {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && splash is android.window.SplashScreenView) {
+        splash.remove()
+        updateAppearance()
+      } else {
+        (splash.parent as? ViewGroup)?.removeView(splash)
+      }
+    }
   }
 
   override fun onDestroy() {
     window.decorView.removeCallbacks(launchTimeout)
-    dismissSplash = null
+    splashView = null
     super.onDestroy()
   }
 }

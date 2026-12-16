@@ -2,6 +2,23 @@ import { test, expect, start, openSetupBoard, position } from "./fixtures";
 import { mockNative } from "./mock-native";
 import { mkdir } from "node:fs/promises";
 
+test.describe("mobile viewport", () => {
+  test.use({isMobile: true, hasTouch: true});
+
+  test("pinching the app keeps the page at its original scale", async ({page}) => {
+    await mockNative(page, true);
+    await page.goto("/");
+    await expect(page.getByRole("heading", {name: "Positions"})).toBeVisible();
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.synthesizePinchGesture", {
+      x: 195, y: 400, scaleFactor: 2, gestureSourceType: "touch",
+    });
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
+    await openSetupBoard(page);
+    await expect(page.getByTestId("chessboard")).toBeInViewport({ratio: 1});
+  });
+});
+
 test("palette case studies capture the real app with isolated sample data", async ({page}) => {
   const output = ".local/screenshots";
   await mkdir(output, {recursive: true});

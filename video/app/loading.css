@@ -33,14 +33,16 @@
 .night .phone.loading { --signal:#6bc8dc }
 .annotation-load { width:62%; display:block }
 .jump-load { width:89%; display:block; overflow:visible }
+.labyrinth-load.gambit .passage { background-position-y:88% }
 .labyrinth-load.knight .passage {
-  background-size:auto 100%;
-  background-position:62% bottom;
-  mask-image:linear-gradient(transparent,#0004 8%,black 19%);
+  background-size: auto 100%;
+  background-position: 62% bottom;
+  mask-image: linear-gradient(transparent, #0004 8%, black 19%);
+  filter: grayscale(.85) contrast(1.09) brightness(1.16);
 }
-.labyrinth-load:is(.knight,.rook) .passage { filter:grayscale(.85) contrast(1.09) brightness(1.16) }
-.night .labyrinth-load.knight .passage { filter:grayscale(.85) brightness(.93) contrast(1.16) }
-.night .labyrinth-load.rook .passage { filter:brightness(.8) contrast(1.14) saturate(.35) }
+.labyrinth-load.knight[data-dark=true] .passage {
+  filter: grayscale(.85) brightness(.93) contrast(1.16);
+}
 .directions:not(.paired) .film-signature {
   top:22%; transform:none; gap:2.55cqw;
   font:660 11.6cqw/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;

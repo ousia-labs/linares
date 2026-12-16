@@ -1,7 +1,6 @@
 package com.robinsrimal.linares
 
 import android.app.Activity
-import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.Command
 import app.tauri.annotation.TauriPlugin
@@ -61,7 +60,7 @@ class AndroidServicesPlugin internal constructor(activity: Activity, private val
                 invoke.resolve(JSObject().apply {
                     put("path", engine.path)
                     put("network", network.path)
-                    put("nativeSplash", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                    put("nativeSplash", true)
                 })
             } catch (_: Exception) { invoke.reject("Bundled engine could not be prepared.") }
         }
