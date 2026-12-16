@@ -101,7 +101,7 @@
 .site-header:has(+ main .film-wrap) { min-height: var(--header-space); }
 .film-wrap {
   display: grid;
-  min-height: calc(100dvh - var(--header-space));
+  min-height: calc(var(--panel-height, 100dvh) - var(--header-space));
   align-items: center;
   justify-items: center;
   padding-bottom: calc(clamp(24px, 7svh, 76px) + env(safe-area-inset-bottom, 0px));
@@ -232,11 +232,22 @@ a.github-link:hover { color: var(--blue); }
     overflow-anchor: none;
     scroll-behavior: auto;
   }
+  /* Keep snap positions fixed as the mobile address bar opens and closes. */
+  html.native-snap {
+    --panel-height: 100svh;
+    scroll-snap-type: y mandatory;
+  }
+  .native-snap :is(.site-header, [data-panel]) {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  /* The download buttons and legal links can exceed one short screen. */
+  .native-snap .site-footer { scroll-snap-align: end; }
   .guided-scroll .walkthrough { padding-block: 0; }
   .guided-scroll .workflow-intro { margin-bottom: 0; }
   .guided-scroll .illustrated-steps { gap: 0; }
   .guided-scroll [data-panel] {
-    min-height: 100dvh;
+    min-height: var(--panel-height, 100dvh);
     align-content: center;
     padding-block: clamp(24px, 4svh, 52px);
   }

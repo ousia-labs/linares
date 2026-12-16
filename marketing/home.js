@@ -83,14 +83,17 @@ function startWalkthrough() {
   gsap.matchMedia().add("screen and (prefers-reduced-motion: no-preference)", () => {
     const root = document.documentElement;
     const panels = [...document.querySelectorAll("main [data-panel]")];
+    const nativeSnap = ScrollTrigger.isTouch === 1;
     root.classList.add("guided-scroll");
-    const smoother = ScrollSmoother.create({ smooth: .8, smoothTouch: .3 });
     const events = new AbortController();
     const options = { signal: events.signal };
 
-    // When smoothing is active the wrapper is fixed. Keep anchor navigation on
-    // the document so the browser can't scroll the wrapper independently.
-    if (smoother.smooth()) {
+    if (nativeSnap) {
+      // The browser handles the whole swipe, including momentum and settling.
+      root.classList.add("native-snap");
+    } else {
+      const smoother = ScrollSmoother.create({ smooth: .8 });
+      // Keep anchors on the document so the fixed wrapper can't scroll separately.
       smoother.wrapper().style.overflow = "clip";
       const followHash = () => {
         const target = document.getElementById(location.hash.slice(1));
@@ -120,9 +123,8 @@ function startWalkthrough() {
     }, options);
 
     // Let a single mouse-wheel notch move a full page on a large display.
-    // Touch needs more leeway to distinguish a swipe from a small drag.
     function snapTo(progress, trigger) {
-      const threshold = ScrollTrigger.isTouch === 1 ? .2 : Math.min(.32, 90 / innerHeight);
+      const threshold = Math.min(.32, 90 / innerHeight);
       return trigger.direction > 0 ? Number(progress >= threshold) : Number(progress > 1 - threshold);
     }
 
@@ -130,16 +132,18 @@ function startWalkthrough() {
     // of the previous panel is visible, including on short screens.
     let previous = document.querySelector(".film-wrap");
     for (const panel of panels) {
-      // Snap the native scroll position so a new gesture can interrupt it
-      // immediately, even while the artwork is still catching up.
-      ScrollTrigger.create({
-        scroller: window,
-        start: () => panel.offsetTop - innerHeight,
-        end: () => panel.offsetTop,
-        snap: { snapTo, inertia: false, delay: .08, duration: .46, ease: "sine.out" },
-      });
+      if (!nativeSnap) {
+        ScrollTrigger.create({
+          scroller: window,
+          start: () => panel.offsetTop - innerHeight,
+          end: () => panel.offsetTop,
+          snap: { snapTo, inertia: false, delay: .08, duration: .46, ease: "sine.out" },
+        });
+      }
+      // The intro is one stable screen tall even when mobile browser bars hide.
+      const start = nativeSnap ? () => panel.offsetTop - panels[0].offsetHeight : "top bottom";
       gsap.timeline({
-        scrollTrigger: { trigger: panel, start: "top bottom", end: "top top", scrub: true },
+        scrollTrigger: { trigger: panel, start, end: "top top", scrub: true },
         defaults: { ease: "sine.inOut", duration: .74 },
       })
         .fromTo(previous, { "--leave": 1 }, { "--leave": 0 }, 0)
@@ -149,7 +153,7 @@ function startWalkthrough() {
 
     return () => {
       events.abort();
-      root.classList.remove("guided-scroll");
+      root.classList.remove("guided-scroll", "native-snap");
     };
   });
 }

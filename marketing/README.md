@@ -4,6 +4,10 @@ A static marketing site with HTML templates, validated translation
 catalogues, a Node build, and a loopback-only preview serving explicit public files. The layout uses Linares’s
 existing three-square mark, cream/charcoal/blue palette and system fonts.
 
+To build the same scrolling experience in another repository, use the
+[standalone mobile and desktop guide](./SCROLLING.md). It includes a working
+example and a checklist for testing on phones.
+
 ## Run locally
 
 Requires Node 22 or newer. Install the site's dependencies from the marketing directory.
@@ -40,9 +44,10 @@ centers just the privacy and terms links.
   responsive illustrations and scrolling on the homepage.
 - The build includes GSAP, ScrollTrigger and ScrollSmoother in the homepage
   script, served locally with their license headers. ScrollTrigger ties both
-  fades to the same scroll position. ScrollSmoother uses 0.8 seconds of smoothing
-  on desktop and 0.3 seconds on touchscreens. On touch devices the page snaps
-  to the next or previous section after scrolling 20% of the viewport height.
+  fades to the same scroll position. Desktop uses ScrollSmoother and ScrollTrigger
+  for smoothing and snapping. On touch devices the browser handles momentum and
+  section stops with CSS Scroll Snap. The illustrated sections use the small
+  viewport height so hiding the address bar does not move the stops.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
 - `assets/` contains the brand vectors, film (`linares.mp4`), poster
   (`knight.jpg`) and three WebP illustrations. The build and local preview
