@@ -19,14 +19,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">{{SKIP_LINK}}</a>
-  <header class="site-header wrap">
-    <a class="brand" href="{{HOME_PATH}}" aria-label="{{HOME_LABEL}}">{{LOGO}}<span>Linares</span></a>
-    <div class="header-actions">
-      {{LANGUAGE_MENU}}
-      {{GITHUB_LINK}}
-      <a class="button primary" href="#availability">{{EXPLORE}}</a>
-    </div>
-  </header>
+  {{HEADER}}
   <main id="main">
     <section class="film-wrap wrap" aria-labelledby="hero-title">
       <h1 class="sr" id="hero-title">{{HERO_TITLE}}</h1>
@@ -54,10 +47,12 @@
     </section>
 
     <section id="how-it-works" class="walkthrough wrap" aria-labelledby="workflow-title">
-      <h2 id="workflow-title" class="sr">{{WORKFLOW_TITLE}}</h2>
+      <header class="workflow-intro" data-panel>
+        <h2 id="workflow-title">{{WORKFLOW_TITLE}}</h2>
+      </header>
       <p class="sr">{{INTRO}}</p>
       <ol role="list" class="illustrated-steps">
-        <li>
+        <li data-panel>
           <img src="/assets/capture.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async">
           <div class="explanation">
             <span class="step-index" aria-hidden="true">01</span>
@@ -65,7 +60,7 @@
             <p>{{PHOTO_BODY}}</p>
           </div>
         </li>
-        <li>
+        <li data-panel>
           <img src="/assets/discover.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async">
           <div class="explanation">
             <span class="step-index" aria-hidden="true">02</span>
@@ -73,7 +68,7 @@
             <p>{{EVALUATION_BODY}}</p>
           </div>
         </li>
-        <li>
+        <li data-panel>
           <img src="/assets/ask.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async">
           <div class="explanation">
             <span class="step-index" aria-hidden="true">03</span>
@@ -84,27 +79,7 @@
       </ol>
     </section>
 
-    <section id="faq" aria-labelledby="faq-title">
-      <div class="wrap">
-        <h2 id="faq-title" class="sr">{{FAQ_TITLE}}</h2>
-        <dl>
-          <div>
-            <dt>{{OFFLINE_QUESTION}}</dt>
-            <dd>{{OFFLINE_ANSWER}}</dd>
-          </div>
-          <div>
-            <dt>{{ACCOUNT_QUESTION}}</dt>
-            <dd>{{ACCOUNT_ANSWER}}</dd>
-          </div>
-          <div>
-            <dt>{{PHOTO_QUESTION}}</dt>
-            <dd>{{PHOTO_ANSWER}}</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-
-    <section id="availability" class="availability wrap" aria-labelledby="availability-title">
+    <section id="availability" class="availability wrap" aria-labelledby="availability-title" data-panel>
       <h2 class="availability-brand" id="availability-title" aria-label="{{DOWNLOADS_LABEL}}">
         {{LOGO}}
         <span>Linares</span>

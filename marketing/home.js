@@ -78,33 +78,33 @@ function startFilm() {
   }).observe(cinema);
 }
 
-// Only sections the reader has reached can join the continuous layout.
 function startWalkthrough() {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   if (motion.matches) return;
 
   const root = document.documentElement;
-  const film = document.querySelector(".film-wrap");
-  const list = document.querySelector(".illustrated-steps");
-  const panels = [...list.children, document.getElementById("faq"), document.getElementById("availability")];
+  const panels = [document.querySelector(".film-wrap"), ...document.querySelectorAll("main [data-panel]")];
   const events = new AbortController();
   const options = {passive: true, signal: events.signal};
-  // The reader scrolls the first 40% of the screen before the next scene takes over.
   const breakpoint = .4;
-  let reached = 0;
-  let reviewing = false;
-  let previousY = scrollY;
+  let current = 0;
   let advanceFrame = 0;
+  let advancing = 0;
   let pendingScroll = 0;
   let touchStartY = 0;
   let lastWheel = -Infinity;
   let lastDelta = 0;
 
-  root.classList.add("first-pass");
-  for (const panel of panels) panel.classList.add("awaiting-reveal");
+  root.classList.add("guided-scroll");
+  for (const panel of panels.slice(1)) panel.classList.add("awaiting-reveal");
 
-  function destination(panel) {
-    return Math.min(panel.offsetTop, root.scrollHeight - root.clientHeight);
+  // A tall panel has two resting positions. Read to the far edge before
+  // starting a fade, and enter the adjacent panel at its nearest edge.
+  function edge(index, direction) {
+    if (direction < 0) return index === 0 ? 0 : panels[index].offsetTop;
+    return index === panels.length - 1
+      ? root.scrollHeight - root.clientHeight
+      : panels[index + 1].offsetTop - innerHeight;
   }
 
   function ease(progress) {
@@ -112,125 +112,78 @@ function startWalkthrough() {
     return t * t * (3 - 2 * t);
   }
 
-  function revealNext(entering) {
-    const next = panels[reached];
-    if (!next) return;
-    next.classList.toggle("awaiting-reveal", !entering);
-    next.classList.toggle("revealed", entering);
+  function update() {
+    const y = scrollY;
+    const previous = current;
+    // Keep the outgoing panel until we land, even if a gesture reverses.
+    while (panels[current + 1] && y >= edge(current + 1, -1) - 1) current++;
+    while (current > 0 && y <= edge(current - 1, 1) + 1) current--;
+
+    const offset = y - Math.max(edge(current, -1), Math.min(y, edge(current, 1)));
+    const progress = Math.abs(offset) / innerHeight;
+    const entering = progress >= breakpoint ? current + Math.sign(offset) : -1;
+    panels.forEach((panel, index) => {
+      const visible = index === current || index === entering;
+      const hidden = panel.classList.contains("awaiting-reveal");
+      if (visible && hidden) {
+        panel.classList.toggle("from-above", index < previous);
+        panel.classList.replace("awaiting-reveal", "revealed");
+      } else if (!visible && !hidden) {
+        panel.classList.remove("revealed", "from-above");
+        panel.classList.add("awaiting-reveal");
+      }
+      panel.style.opacity = index === current && progress ? String(1 - ease(progress / .65)) : "";
+    });
   }
 
   function cancelAdvance() {
     cancelAnimationFrame(advanceFrame);
-    advanceFrame = 0;
-    pendingScroll = 0;
-    lastDelta = 0;
-  }
-
-  function review(delta = 0) {
-    const advancing = advanceFrame !== 0;
-    cancelAdvance();
-    revealNext(false);
-    if (!motion.matches) {
-      const next = panels[reached];
-      // Reverse a move in progress before it can count as a visit.
-      if (next && scrollY > destination(next) - innerHeight + 1 && advancing) {
-        scrollTo({top: destination(next) - innerHeight, behavior: "smooth"});
-        lastWheel = -Infinity;
-        return;
-      }
-      if (reviewing || !reached) return;
-    }
-    const finished = motion.matches || reached === panels.length;
-    (panels[reached - 1] ?? film).style.opacity = "";
-    const anchor = panels[reached - 1]?.querySelector("img, dl, .availability-brand");
-    const top = anchor?.getBoundingClientRect().top;
-
-    reviewing = !finished;
-    root.classList.toggle("reviewing", reviewing);
-    root.classList.toggle("first-pass", !finished);
-    panels.forEach((panel, index) => {
-      panel.classList.remove("revealed");
-      panel.classList.toggle("visited", !finished && index < reached);
-      panel.classList.toggle("awaiting-reveal", !finished && index >= reached);
-    });
-
-    // Keep the current illustration in place when the preceding gaps collapse.
-    if (anchor) scrollBy({top: anchor.getBoundingClientRect().top - top + delta, behavior: "instant"});
-    previousY = scrollY;
-    lastWheel = -Infinity;
-    if (finished) events.abort();
-  }
-
-  function canAdvance() {
-    if (scrollY + innerHeight >= root.scrollHeight - 1) return false;
-    return !reviewing || panels[reached - 1].getBoundingClientRect().bottom <= innerHeight;
+    advanceFrame = advancing = pendingScroll = lastDelta = 0;
   }
 
   function crossesBreakpoint(delta) {
-    const next = panels[reached];
-    return next && canAdvance() && destination(next) - scrollY - delta <= innerHeight * (1 - breakpoint);
+    const direction = Math.sign(delta);
+    return panels[current + direction] &&
+      (scrollY + delta - edge(current, direction)) * direction >= innerHeight * breakpoint;
   }
 
-  function advance() {
-    if (advanceFrame) return;
-    const next = panels[reached];
-    // Allow room to read a tall section before advancing to the next one.
-    const remaining = next && !reviewing ? destination(next) - innerHeight - scrollY : 0;
-    const top = remaining > 16 ? scrollY + Math.min(remaining, innerHeight * .8)
-      : next ? destination(next) : root.scrollHeight - innerHeight;
-    // Keep the outgoing section onscreen through the fade, even on a large wheel tick.
+  function advance(direction) {
     const start = scrollY;
+    const near = edge(current, -direction);
+    const far = edge(current, direction);
+    let top = far;
+    if ((near - start) * direction > 1) {
+      // A reversal during a glide returns to the panel we just left.
+      top = near;
+    } else if ((far - start) * direction > 16) {
+      top = start + direction * Math.min(Math.abs(far - start), innerHeight * .8);
+    } else if (panels[current + direction]) {
+      top = edge(current + direction, -direction);
+    }
+    if (Math.abs(top - start) < 1) return;
+    advancing = direction;
     const started = performance.now();
     function move(now) {
       const t = (now - started) / 860;
       const position = start + (top - start) * ease(t);
-      // Momentum may have carried the page a little farther since the last frame.
-      scrollTo({top: Math.min(top, Math.max(scrollY, position)), behavior: "instant"});
-      advanceFrame = t < 1 ? requestAnimationFrame(move) : 0;
-      if (!advanceFrame && pendingScroll) {
-        // Land before applying a second gesture, so it starts from the new section.
+      // A touch fling can already be ahead of the glide.
+      const y = direction > 0 ? Math.min(top, Math.max(scrollY, position))
+        : Math.max(top, Math.min(scrollY, position));
+      scrollTo({top: y, behavior: "instant"});
+      if (t < 1) {
+        advanceFrame = requestAnimationFrame(move);
+        return;
+      }
+      advanceFrame = advancing = 0;
+      update();
+      if (pendingScroll) {
         const delta = pendingScroll;
         pendingScroll = 0;
-        update();
-        if (crossesBreakpoint(delta)) advance();
+        if (crossesBreakpoint(delta)) advance(Math.sign(delta));
         else scrollBy({top: delta, behavior: "instant"});
       }
     }
     advanceFrame = requestAnimationFrame(move);
-  }
-
-  function update() {
-    const y = scrollY;
-    const down = y > previousY;
-    previousY = y;
-    if (!reviewing && reached && y < destination(panels[reached - 1]) - 12) {
-      review();
-      return;
-    }
-
-    // Only count a section once the scroll has landed, not as it first peeks in.
-    while (reached < panels.length && destination(panels[reached]) <= y + 2) {
-      if (reviewing) {
-        reviewing = false;
-        root.classList.remove("reviewing");
-      }
-      (panels[reached - 1] ?? film).style.opacity = "";
-      panels[reached++].classList.replace("awaiting-reveal", "revealed");
-    }
-    const next = panels[reached];
-    if (!next) return;
-    const distance = destination(next) - y;
-    // Fade as the content moves up, finishing while it is still visible.
-    // Using scroll distance also reverses the fade when a swipe turns around.
-    const outgoing = panels[reached - 1] ?? film;
-    const fade = ease((1 - distance / innerHeight) / .65);
-    outgoing.style.opacity = fade && (!reviewing || advanceFrame) ? String(1 - fade) : "";
-    if (down && distance <= innerHeight * (1 - breakpoint)) {
-      revealNext(true);
-      if (reviewing) advance();
-    } else if (distance > innerHeight * (1 - breakpoint) + 12) {
-      revealNext(false);
-    }
   }
 
   window.addEventListener("scroll", update, options);
@@ -241,13 +194,14 @@ function startWalkthrough() {
     root.classList.add("touch-scroll");
   }, options);
   window.addEventListener("touchend", event => {
-    const next = panels[reached];
-    if (!next || reviewing || event.touches.length || document.fullscreenElement) return;
+    if (event.touches.length || document.fullscreenElement) return;
     // A swipe can pass our breakpoint but fall short of the browser's halfway snap.
     const travel = touchStartY - event.changedTouches[0].clientY;
-    if (travel >= innerHeight * breakpoint - 1 && destination(next) - scrollY < innerHeight * .7) {
+    const direction = Math.sign(travel);
+    if (Math.abs(travel) >= innerHeight * breakpoint - 1 && panels[current + direction]
+        && (scrollY - edge(current, direction)) * direction > innerHeight * .3) {
       root.classList.remove("touch-scroll");
-      advance();
+      advance(direction);
     }
   }, options);
   window.addEventListener("click", event => {
@@ -262,25 +216,19 @@ function startWalkthrough() {
     root.classList.remove("touch-scroll");
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
     const delta = event.deltaY * unit;
-    if (delta < 0) {
-      lastWheel = -Infinity;
-      if (advanceFrame ||
-          (!reviewing && reached && scrollY <= destination(panels[reached - 1]) + 2)) {
-        event.preventDefault();
-        review(delta);
-      }
-      return;
-    }
-    // Remember a second swipe during the glide. After landing, only a shrinking
-    // tail is momentum: a steady stream of wheel ticks must keep moving.
-    const paused = event.timeStamp - lastWheel > 140;
-    if (advanceFrame) {
-      if (pendingScroll || paused || delta > lastDelta * 2) {
-        pendingScroll = Math.min(innerHeight, pendingScroll + delta);
+    const direction = Math.sign(delta);
+    // Keep a second swipe, but ignore the shrinking tail of the first one.
+    const paused = event.timeStamp - lastWheel > 140 || delta * lastDelta < 0;
+    if (advancing && direction !== advancing) {
+      cancelAdvance();
+      advance(direction);
+    } else if (advancing) {
+      if (pendingScroll || paused || Math.abs(delta) > Math.abs(lastDelta) * 2) {
+        pendingScroll = direction * Math.min(innerHeight, Math.abs(pendingScroll + delta));
       }
     } else if (crossesBreakpoint(delta)) {
-      advance();
-    } else if (paused || delta >= lastDelta) {
+      advance(direction);
+    } else if (paused || Math.abs(delta) >= Math.abs(lastDelta)) {
       lastDelta = 0;
       return;
     }
@@ -292,15 +240,26 @@ function startWalkthrough() {
   window.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || document.fullscreenElement
         || event.target.closest("input, button, summary, select, textarea, [contenteditable]")) return;
-    if (["ArrowUp", "PageUp", "Home"].includes(event.key) || (event.shiftKey && event.key === " ")) {
-      review();
-    } else if (["ArrowDown", "PageDown", " "].includes(event.key) && canAdvance()) {
-      event.preventDefault();
-      if (!advanceFrame) advance();
-      else if (!event.repeat) pendingScroll = innerHeight;
-    }
+    if (["Home", "End"].includes(event.key)) return cancelAdvance();
+    const direction = event.key === " " ? (event.shiftKey ? -1 : 1)
+      : ["ArrowUp", "PageUp"].includes(event.key) ? -1
+      : ["ArrowDown", "PageDown"].includes(event.key) ? 1 : 0;
+    if (!direction) return;
+    event.preventDefault();
+    if (advancing && advancing !== direction) cancelAdvance();
+    if (!advancing) advance(direction);
+    else if (!event.repeat) pendingScroll = direction * innerHeight;
   }, {signal: events.signal});
-  motion.addEventListener("change", () => review(), options);
+
+  motion.addEventListener("change", () => {
+    cancelAdvance();
+    events.abort();
+    root.classList.remove("guided-scroll", "touch-scroll");
+    for (const panel of panels) {
+      panel.classList.remove("awaiting-reveal", "revealed", "from-above");
+      panel.style.opacity = "";
+    }
+  }, options);
 }
 
 startFilm();

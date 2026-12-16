@@ -9,11 +9,12 @@ import { languages, loadCatalogues, validateCatalogues, renderTemplate } from ".
 import { previewServer } from "../scripts/preview.mjs";
 
 const local = { origin: null, androidUrl: null, androidGroupUrl: "https://groups.google.com/g/example", iosUrl: null, githubUrl: null, contactName: null, contactEmail: null };
+const routes = ["", "faq/", "android/", "ios/", "privacy/", "terms/"];
 
 test("all supported catalogues render usable pages without invented destinations", async () => {
   const pages = await renderSite(local);
   const catalogues = await loadCatalogues();
-  assert.equal(Object.keys(pages).filter(file => file.endsWith(".html")).length, 6 * languages.length);
+  assert.equal(Object.keys(pages).filter(file => file.endsWith(".html")).length, (routes.length + 1) * languages.length);
   for (const {code, path} of languages) {
     const prefix = path.slice(1);
     const html = pages[prefix + "index.html"];
@@ -28,12 +29,15 @@ test("all supported catalogues render usable pages without invented destinations
     assert.doesNotMatch(html, /\{\{|rel="canonical"|href="#"|knightsandforks|testflight\.apple/);
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
     assert.ok(pages[prefix + "404.html"].includes(catalogues[code].BACK_HOME));
-    for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
+    for (const page of routes) {
       const content = pages[prefix + page + "index.html"];
       assert.match(content, new RegExp(`<html lang="${code}">`));
       assert.equal((content.match(/<h1\b/g) ?? []).length, 1);
       assert.doesNotMatch(content, /\{\{|rel="canonical"|href="mailto:|href="https:\/\/github.com\//);
       assert.match(content, /class="github-link" role="img"/);
+      const header = content.match(/<header class="site-header wrap">([\s\S]*?)<\/header>/)[1];
+      const current = page === "faq/" ? "page" : "false";
+      assert.ok(header.includes(`class="faq-link" href="${path}faq/" aria-current="${current}">FAQs</a>`));
       for (const target of ["privacy/", "terms/"]) assert.ok(content.includes(`href="/${prefix}${target}"`));
       for (const target of languages) assert.ok(content.includes(`href="${target.path}${page}" lang="${target.code}"`));
       if (["privacy/", "terms/"].includes(page)) assert.ok(content.includes(`href="/${prefix}${page}" aria-current="page"`));
@@ -52,7 +56,7 @@ test("all supported catalogues render usable pages without invented destinations
   assert.throws(() => renderTemplate("{{UNKNOWN}}", {}), /Unknown template/);
 });
 
-test("the film, illustrations, open FAQs and downloads are localized and self-contained", async () => {
+test("the film, illustrations and downloads are localized and self-contained", async () => {
   const pages = await renderSite(local);
   const catalogues = await loadCatalogues();
   for (const {code, path} of languages) {
@@ -66,10 +70,11 @@ test("the film, illustrations, open FAQs and downloads are localized and self-co
     for (const [, file] of html.matchAll(/(?:src|poster)="\/([^"?]+)/g)) assert.ok(pages[file], file);
     assert.match(html, /href="#availability"/);
     assert.equal((html.match(/<img .*?\.webp"/g) ?? []).length, 3);
-    assert.equal((html.match(/<dt>/g) ?? []).length, 3);
-    assert.equal((html.match(/<dd>/g) ?? []).length, 3);
-    assert.match(html, /<h2 id="workflow-title" class="sr">/);
-    assert.match(html, /<h2 id="faq-title" class="sr">/);
+    assert.doesNotMatch(html, /<dl>|id="faq"/);
+    assert.match(html, /<header class="workflow-intro" data-panel>\s*<h2 id="workflow-title">[^<]+<\/h2>\s*<\/header>/);
+    assert.deepEqual([...html.matchAll(/<(\w+)[^>]*\bdata-panel>/g)].map(match => match[1]),
+      ["header", "li", "li", "li", "section"]);
+    assert.match(html, /<section id="availability"[^>]+data-panel>[\s\S]*<\/section>\s*<\/main>/);
     for (const key of ["FILM_PLAY_WITH_SOUND", "PHOTO_TITLE", "EVALUATION_TITLE", "CONVERSATION_TITLE", "OPEN_SOURCE_BODY"]) {
       assert.ok(html.includes(renderTemplate("{{" + key + "}}", copy)), code + " " + key);
     }
@@ -77,6 +82,28 @@ test("the film, illustrations, open FAQs and downloads are localized and self-co
     assert.doesNotMatch(html.slice(html.indexOf('id="availability"')), /github\.com/i);
     for (const route of ["android", "ios", "terms", "privacy"]) {
       assert.doesNotMatch(pages[path.slice(1) + route + "/index.html"], /<script\b|<video\b/);
+    }
+  }
+});
+
+test("FAQ answers are always visible on a separate localized page", async () => {
+  const pages = await renderSite(local);
+  const catalogues = await loadCatalogues();
+  for (const {code, path} of languages) {
+    const home = pages[path.slice(1) + "index.html"];
+    const faq = pages[path.slice(1) + "faq/index.html"];
+    const copy = catalogues[code];
+    assert.ok(faq.includes(renderTemplate("<h1>{{FAQ_TITLE}}</h1>", copy)));
+    assert.ok(faq.includes('href="' + path + '#availability"'));
+    assert.doesNotMatch(faq, /<script\b|<video\b|home\.css|data-panel/);
+    const main = faq.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    assert.doesNotMatch(main, /<details\b|<button\b|\bhidden\b/);
+    for (const key of ["OFFLINE", "ACCOUNT", "PHOTO"]) {
+      const question = renderTemplate("{{" + key + "_QUESTION}}", copy);
+      const answer = renderTemplate("{{" + key + "_ANSWER}}", copy);
+      assert.ok(main.includes("<dt>" + question + "</dt>"));
+      assert.ok(main.includes("<dd>" + answer + "</dd>"));
+      assert.ok(!home.includes(question) && !home.includes(answer));
     }
   }
 });
@@ -145,10 +172,10 @@ test("GitHub and public contact details are explicit, validated and escaped", as
 test("publication includes a complete sitemap and security headers without exposing local configuration", async () => {
   const pages = await renderSite({ ...local, origin: "https://linares.app" });
   assert.match(pages["robots.txt"], /Allow: \/\nSitemap: https:\/\/linares.app\/sitemap.xml/);
-  assert.equal((pages["sitemap.xml"].match(/<loc>/g) ?? []).length, 5 * languages.length);
+  assert.equal((pages["sitemap.xml"].match(/<loc>/g) ?? []).length, routes.length * languages.length);
   for (const {path} of languages) {
     const prefix = path.slice(1);
-    for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
+    for (const page of routes) {
       assert.ok(pages["sitemap.xml"].includes(`<loc>https://linares.app/${prefix}${page}</loc>`));
     }
   }
@@ -195,7 +222,7 @@ test("loopback preview serves public routes, correct 404s and no source files", 
     assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
   }
   for (const {path: prefix, code} of languages) {
-    for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
+    for (const page of routes) {
       const response = await fetch(base + prefix + page);
       assert.equal(response.status, 200);
       assert.match(await response.text(), new RegExp(`<html lang="${code}">`));

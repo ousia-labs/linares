@@ -49,7 +49,9 @@ export async function renderSite(rawSettings) {
     text("index.html"), text("404.html"), text("privacy.html"), text("terms.html"), text("android.html"), text("ios.html"), text("styles.css"), text("assets/linares.svg"),
     text("assets/github.svg"), text("assets/favicon.svg"), text("assets/OCTICONS-LICENSE.txt"), text("_headers"), loadCatalogues(),
   ]);
-  const [homeStyles, homeScript] = await Promise.all([text("home.css"), text("home.js")]);
+  const [homeStyles, homeScript, header, faq] = await Promise.all([
+    text("home.css"), text("home.js"), text("header.html"), text("faq.html"),
+  ]);
   const resources = {
     STYLESHEET: versioned("/styles.css", styles),
     HOME_STYLESHEET: versioned("/home.css", homeStyles),
@@ -83,20 +85,25 @@ export async function renderSite(rawSettings) {
       IOS_DOWNLOAD: betaDownload(settings.iosUrl, copy.IOS_JOIN_BETA, "ios-availability"),
       IOS_NOTICE: settings.iosUrl ? "" : `<p id="ios-availability" class="availability-note">${escapeHtml(copy.IOS_COMING_SOON)}</p>`,
     };
-    for (const [page, source] of [["", template], ["android/", android], ["ios/", ios], ["privacy/", privacy], ["terms/", terms], ["404.html", notFound]]) {
+    for (const [page, source] of [["", template], ["faq/", faq], ["android/", android], ["ios/", ios], ["privacy/", privacy], ["terms/", terms], ["404.html", notFound]]) {
       const urlMetadata = settings.origin ? [
         `<link rel="canonical" href="${escapeHtml(settings.origin + language.path + page)}">`,
         `<meta property="og:url" content="${escapeHtml(settings.origin + language.path + page)}">`,
         ...[...languages, { code: "x-default", path: "/" }].map(({ code, path }) =>
           `<link rel="alternate" hreflang="${code}" href="${escapeHtml(settings.origin + path + page)}">`),
       ].join("\n  ") : "";
+      const siteHeader = renderTemplate(header, { ...values, FAQ_CURRENT: page === "faq/" ? "page" : "false" }, {
+        ...markup,
+        LANGUAGE_MENU: languageMenu(language, copy.LANGUAGE_LABEL, page === "404.html" ? "" : page),
+        BETA_LINK: page === "" || page === "faq/"
+          ? `<a class="button primary" href="${page ? language.path : ""}#availability">${escapeHtml(copy.EXPLORE)}</a>` : "",
+      });
       const footer = `<footer class="site-footer wrap"><nav aria-label="${escapeHtml(copy.LEGAL_NAV_LABEL)}">${[["privacy/", copy.PRIVACY_LABEL], ["terms/", copy.TERMS_LABEL]].map(([path, label]) =>
         `<a href="${language.path + path}"${path === page ? ' aria-current="page"' : ""}>${escapeHtml(label)}</a>`
       ).join("")}</nav></footer>`;
       const destination = language.path.slice(1) + (page === "404.html" ? page : page + "index.html");
       pages[destination] = renderTemplate(source, values, {
-        ...markup, URL_METADATA: urlMetadata, FOOTER: footer,
-        LANGUAGE_MENU: languageMenu(language, copy.LANGUAGE_LABEL, page === "404.html" ? "" : page),
+        ...markup, URL_METADATA: urlMetadata, HEADER: siteHeader, FOOTER: footer,
       });
     }
   }

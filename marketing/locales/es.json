@@ -22,7 +22,7 @@
   "EVALUATION_BODY": "Prueba la jugada que tenías en mente. Mira cómo valora el motor la posición, vuelve atrás y compara tu idea con su propuesta.",
   "CONVERSATION_TITLE": "Pregunta por qué",
   "CONVERSATION_BODY": "«¿Y si me comen el caballo?» Pregunta en el chat y Linares comprobará las respuestas con el motor. Toca una variante para verla en el tablero.",
-  "FAQ_TITLE": "Preguntas frecuentes.",
+  "FAQ_TITLE": "Preguntas frecuentes",
   "OFFLINE_QUESTION": "¿Qué funciona sin conexión?",
   "OFFLINE_ANSWER": "El reconocimiento de fotos, el análisis del motor y tus posiciones guardadas funcionan en tu dispositivo. Las conversaciones con ChatGPT necesitan conexión a internet.",
   "ACCOUNT_QUESTION": "¿Tengo que conectar ChatGPT?",

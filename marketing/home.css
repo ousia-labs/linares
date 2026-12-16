@@ -1,5 +1,4 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.site-header .primary { margin: 0; padding: 10px 18px; font-size: 15px; min-height: 42px; }
 .walkthrough { padding-block: clamp(54px, 6vw, 88px) 110px; }
 
 /* Film and playback controls */
@@ -87,25 +86,11 @@
   .bar svg { width: 20px; height: 20px; }
   .audio svg { width: 16px; height: 16px; }
   .walkthrough { padding-block: 45px 72px; }
-  .site-header .header-actions { gap: 12px; }
-  .header-actions .github-link { display: none; }
-  .site-header .primary { min-height: 40px; padding: 8px 13px; font-size: 14px; }
-  .language-menu { font-size: 14px; }
-  .language-menu summary { gap: 5px; padding: 0; }
 }
 @media (max-width: 419px) {
-  .site-header, .film-wrap {
+  .film-wrap {
     padding-inline: max(15px, env(safe-area-inset-left)) max(15px, env(safe-area-inset-right));
   }
-  .site-header .brand { gap: 6px; }
-  .brand span { font-size: 18px; }
-  .brand svg { width: 26px; height: 26px; }
-  .site-header .primary { padding: 7px 11px; text-align: center; line-height: 1.2; }
-  .site-header .header-actions { gap: 10px; }
-}
-@media (max-width: 359px) {
-  .brand span { font-size: 0; }
-  .site-header .header-actions { gap: 14px; }
 }
 
 .film-wrap,
@@ -137,6 +122,14 @@
 }
 
 /* Illustrated steps */
+.workflow-intro {
+  display: grid;
+  margin-bottom: clamp(48px, 6vw, 88px);
+  text-align: center;
+}
+.workflow-intro h2 {
+  font-size: clamp(2.6rem, 6.5vw, 5.5rem);
+}
 .illustrated-steps {
   padding: 0;
   margin: 0 auto;
@@ -212,45 +205,6 @@
   .explanation p { font-size: 1.0625rem; }
 }
 
-#faq {
-  background: #edede8;
-  padding-block: clamp(56px, 6vw, 88px);
-}
-#faq dl {
-  max-width: 1000px;
-  margin: 0 auto;
-}
-#faq dl > div {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: clamp(38px, 6vw, 84px);
-  align-items: baseline;
-}
-#faq dl > div + div {
-  margin-top: clamp(24px, 2.5vw, 34px);
-  padding-top: clamp(24px, 2.5vw, 34px);
-  border-top: 1px solid #d3d4cd;
-}
-#faq dt {
-  font: normal clamp(1.5625rem, 2.25vw, 1.875rem)/1.18 Georgia, "Times New Roman", serif;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-}
-#faq dd {
-  margin: 0;
-  color: #565751;
-  font-size: clamp(1.0625rem, 1.4vw, 1.125rem);
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-@media (max-width: 760px) {
-  #faq dl { max-width: 468px; }
-  #faq dl > div {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-}
-
 #availability .availability-brand {
   display: flex;
   flex-direction: column;
@@ -267,31 +221,28 @@
 #availability .downloads { width: 100%; margin-top: clamp(36px, 6svh, 56px); }
 #availability .source-note { margin-top: 20px; font-size: .9375rem; }
 
-/* Keep the first view of each section separate, even after a partial rewind. */
+/* Use the same panel positions in both scroll directions. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  html.first-pass {
+  html.guided-scroll {
     scroll-padding-top: 0;
     overflow-anchor: none;
   }
-  html.first-pass.touch-scroll:not(.reviewing) { scroll-snap-type: y mandatory; }
-  .first-pass :is(.site-header, .illustrated-steps > li, #faq, #availability):not(.visited) {
+  html.guided-scroll.touch-scroll { scroll-snap-type: y mandatory; }
+  .guided-scroll :is(.site-header, [data-panel]) {
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
-  .first-pass .walkthrough:has(li:first-child:not(.visited)) { padding-top: 0; }
-  .first-pass .walkthrough:has(li:last-child:not(.visited)) { padding-bottom: 0; }
-  .first-pass .illustrated-steps { gap: 0; }
-  .first-pass .illustrated-steps .visited + li { margin-top: clamp(56px, 6vw, 88px); }
-  .first-pass .illustrated-steps > li:not(.visited),
-  .first-pass #faq:not(.visited) {
+  .guided-scroll .walkthrough { padding-block: 0; }
+  .guided-scroll .workflow-intro { margin-bottom: 0; }
+  .guided-scroll .illustrated-steps { gap: 0; }
+  .guided-scroll [data-panel] {
     min-height: 100dvh;
     align-content: center;
     padding-block: clamp(24px, 4svh, 52px);
   }
-  .first-pass #faq:not(.visited) { display: grid; }
-  .first-pass .site-footer { scroll-snap-align: end; }
-  /* Keep the last screen stationary when scrolling back from the bottom. */
-  #availability {
+  .guided-scroll .site-footer { scroll-snap-align: end; }
+  /* Leave room for the legal links on the download screen. */
+  .guided-scroll #availability {
     min-height: calc(100dvh - 85px);
     display: flex;
     flex-direction: column;
@@ -299,21 +250,18 @@
     padding-block: clamp(40px, 6svh, 80px);
   }
   @media (max-height: 640px) {
-    .first-pass .illustrated-steps > li:not(.visited) { padding-block: 16px; row-gap: 16px; }
-    .first-pass .illustrated-steps li:not(.visited) img { max-height: 49svh; object-fit: contain; }
+    .guided-scroll .illustrated-steps > li { padding-block: 16px; row-gap: 16px; }
+    .guided-scroll .illustrated-steps li img { max-height: 49svh; object-fit: contain; }
   }
   /* Soften discrete wheel ticks. Touch already interpolates each swipe. */
-  .first-pass:not(.touch-scroll) :is(.film-wrap, .revealed, .visited) { transition: opacity 65ms linear; }
-  .awaiting-reveal:not(:focus-within) { opacity: 0; }
+  .guided-scroll:not(.touch-scroll) :is(.film-wrap, .revealed) { transition: opacity 65ms linear; }
+  .awaiting-reveal:not(:focus-within) { opacity: 0; pointer-events: none; }
   /* The moving artwork must not extend the document past the download links. */
   .revealed { overflow: clip; }
+  .from-above { --entry-offset: -34svh; }
   .revealed > * { animation: step-in 1650ms cubic-bezier(.26, .12, .23, 1); }
-  .revealed#faq { animation: paper-in 480ms ease-out; }
-  @keyframes paper-in {
-    from { background-color: var(--canvas); }
-  }
   @keyframes step-in {
-    from { opacity: 0; transform: translateY(34svh); }
+    from { opacity: 0; transform: translateY(var(--entry-offset, 34svh)); }
     to { opacity: 1; transform: translateY(0); }
   }
 }

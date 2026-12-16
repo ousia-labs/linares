@@ -17,7 +17,7 @@ const routes = new Map([
 ]);
 const redirects = new Map();
 for (const { path } of languages) {
-  for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
+  for (const page of ["", "faq/", "android/", "ios/", "privacy/", "terms/"]) {
     const route = path + page;
     routes.set(route, [`${route.slice(1)}index.html`, "text/html; charset=utf-8"]);
     redirects.set(`${route}index.html`, route);

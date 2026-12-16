@@ -19,9 +19,13 @@ after edits, then refresh. The preview serves only `dist/`, disables caching and
 sends `X-Robots-Tag: noindex, nofollow`. It does not expose source files.
 English is `/`, Spanish `/es/`, Catalan `/ca/`, German `/de/`, French `/fr/`,
 Italian `/it/` and European Portuguese `/pt/`, matching the app’s languages.
-The homepage uses a muted film, three illustrated steps, an open FAQ and
-platform downloads. With JavaScript disabled, the video has native controls and
-all sections remain readable. Reduced motion disables autoplay and scroll effects.
+The homepage opens with a muted film. A standalone “How it works” title precedes
+three illustrated steps, then platform downloads. Scrolling in either direction
+fades out the current section and brings the adjacent one into view. With JavaScript disabled, the
+video has native controls and all sections remain readable. Reduced motion
+disables autoplay and scroll effects.
+The header links to `/faq/` in the current language. All three answers are
+visible on that page without JavaScript or scroll effects.
 Privacy and terms are at `/privacy/` and `/terms/`, also under every language prefix.
 Android and iPhone beta instructions are at `/android/` and `/ios/`, with the
 same translated routes. Language switching keeps the current page. Every footer
@@ -29,10 +33,10 @@ centers just the privacy and terms links.
 
 ## Edit
 
-- `index.html`, `android.html`, `ios.html`, `privacy.html`, `terms.html` and
-  `404.html`: shared page templates.
+- `header.html` provides the shared header for `index.html`, `faq.html`,
+  `android.html`, `ios.html`, `privacy.html`, `terms.html` and `404.html`.
 - `styles.css` provides shared styles. `home.css` and `home.js` handle the film,
-  responsive illustrations and first-visit scrolling on the homepage.
+  responsive illustrations and scrolling on the homepage.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
 - `assets/` contains the brand vectors, film (`linares.mp4`), poster
   (`knight.jpg`) and three WebP illustrations. The build and local preview
@@ -101,7 +105,7 @@ The first upload used Wrangler 4.152.0 and created deployment `beb55785` on
 2026-12-08. Reuse this project for updates;
 do not create a Worker or deploy the repository root. `_headers` supplies the
 static security policy and prevents indexing of the Pages hostname. The confirmed
-`site.json` origin supplies canonical links, alternate languages and a 35-page
+`site.json` origin supplies canonical links, alternate languages and a 42-page
 sitemap. Builds without an origin block indexing; local previews always send
 `X-Robots-Tag: noindex, nofollow`. Cloudflare email-obfuscation exemptions preserve
 the contact links without JavaScript. No analytics, remote fonts, account flows
@@ -109,5 +113,5 @@ or product APIs are included in this site.
 
 See [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
 and [custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
-The domain and HTTPS certificate are active. The build generates 35 content pages
+The domain and HTTPS certificate are active. The build generates 42 content pages
 and a translated 404 page for each language.

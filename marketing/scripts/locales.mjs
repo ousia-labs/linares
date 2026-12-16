@@ -50,7 +50,7 @@ export function languageMenu(current, label, page = "") {
     `<a href="${escapeHtml(path + page)}" lang="${code}" hreflang="${code}"${code === current.code ? ' aria-current="page"' : ""}>${name}</a>`
   ).join("\n          ");
   return `<details class="language-menu">
-      <summary aria-label="${escapeHtml(label)}: ${current.name}">${current.name}<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></summary>
+      <summary aria-label="${escapeHtml(label)}: ${current.name}" data-code="${current.code}"><span>${current.name}</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></summary>
       <nav aria-label="${escapeHtml(label)}">${links}</nav>
     </details>`;
 }
