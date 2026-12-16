@@ -73,13 +73,14 @@ test("the film, illustrations and downloads are localized and self-contained", a
     assert.match(html, /src="\/assets\/linares\.mp4"/);
     for (const [, file] of html.matchAll(/(?:src|poster)="\/([^"?]+)/g)) assert.ok(pages[file], file);
     assert.match(html, /href="#availability"/);
-    assert.equal((html.match(/<img .*?\.webp"/g) ?? []).length, 3);
+    assert.equal((html.match(/<img .*?\.webp(?:\?v=[a-f0-9]{16})?"/g) ?? []).length, 3);
+    assert.match(html, /<li id="conversation" data-panel>\s*<img src="\/assets\/ask\.webp\?v=[a-f0-9]{16}"/);
     assert.doesNotMatch(html, /<dl>|id="faq"/);
     assert.match(html, /<header class="workflow-intro" data-panel>\s*<h2 id="workflow-title">[^<]+<\/h2>\s*<\/header>/);
     assert.deepEqual([...html.matchAll(/<(\w+)[^>]*\bdata-panel>/g)].map(match => match[1]),
       ["header", "li", "li", "li", "section"]);
     assert.match(html, /<section id="availability"[^>]+data-panel>[\s\S]*<\/section>\s*<\/main>/);
-    for (const key of ["FILM_PLAY_WITH_SOUND", "PHOTO_TITLE", "EVALUATION_TITLE", "CONVERSATION_TITLE", "OPEN_SOURCE_BODY"]) {
+    for (const key of ["FILM_PLAY_WITH_SOUND", "PHOTO_TITLE", "EVALUATION_TITLE", "CONVERSATION_TITLE", "CONVERSATION_BODY", "OPEN_SOURCE_BODY"]) {
       assert.ok(html.includes(renderTemplate("{{" + key + "}}", copy)), code + " " + key);
     }
     assert.doesNotMatch(html, /127\.0\.0\.1|localhost|\.local\/|<summary>[^<]*<span class="disclosure"/);

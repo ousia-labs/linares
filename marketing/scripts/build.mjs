@@ -72,6 +72,7 @@ export async function renderSite(rawSettings) {
     "assets/favicon.svg": favicon, "assets/OCTICONS-LICENSE.txt": iconLicense, "_headers": headers,
     "robots.txt": settings.origin ? `User-agent: *\nAllow: /\nSitemap: ${settings.origin}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n" };
   for (const file of Object.keys(media)) pages[file] = await readFile(join(root, file));
+  resources.CONVERSATION_IMAGE = versioned("/assets/ask.webp", pages["assets/ask.webp"]);
   for (const language of languages) {
     const copy = catalogues[language.code];
     const platforms = [{ name: "Android", page: "android/" }, { name: "iPhone", page: "ios/" }];
