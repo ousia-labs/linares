@@ -14,47 +14,103 @@
   {{URL_METADATA}}
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{STYLESHEET}}">
+  <link rel="stylesheet" href="{{HOME_STYLESHEET}}">
+  <script src="{{HOME_SCRIPT}}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">{{SKIP_LINK}}</a>
   <header class="site-header wrap">
     <a class="brand" href="{{HOME_PATH}}" aria-label="{{HOME_LABEL}}">{{LOGO}}<span>Linares</span></a>
-    <div class="header-actions">{{LANGUAGE_MENU}}{{GITHUB_LINK}}</div>
+    <div class="header-actions">
+      {{LANGUAGE_MENU}}
+      {{GITHUB_LINK}}
+      <a class="button primary" href="#availability">{{EXPLORE}}</a>
+    </div>
   </header>
   <main id="main">
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <h1 id="hero-title">{{HERO_TITLE}}</h1>
-      <p class="intro">{{INTRO}}</p>
-      <a class="button primary" href="#how-it-works">{{EXPLORE}}</a>
-    </section>
-
-    <section id="how-it-works" class="workflow wrap section-grid" aria-labelledby="workflow-title">
-      <div class="section-heading">
-        <h2 id="workflow-title">{{WORKFLOW_TITLE}}</h2>
-      </div>
-      <ol class="workflow-steps">
-        <li>{{PHOTO_BODY}}</li>
-        <li>{{EVALUATION_BODY}}</li>
-        <li>{{CONVERSATION_BODY}}</li>
-      </ol>
-    </section>
-
-    <section class="faq-section" aria-labelledby="faq-title">
-      <div class="wrap section-grid">
-        <div class="section-heading"><h2 id="faq-title">{{FAQ_TITLE}}</h2></div>
-        <div class="faq-list">
-          <details><summary>{{OFFLINE_QUESTION}}<span class="disclosure" aria-hidden="true"></span></summary><p>{{OFFLINE_ANSWER}}</p></details>
-          <details><summary>{{ACCOUNT_QUESTION}}<span class="disclosure" aria-hidden="true"></span></summary><p>{{ACCOUNT_ANSWER}}</p></details>
-          <details><summary>{{PHOTO_QUESTION}}<span class="disclosure" aria-hidden="true"></span></summary><p>{{PHOTO_ANSWER}}</p></details>
+    <section class="film-wrap wrap" aria-labelledby="hero-title">
+      <h1 class="sr" id="hero-title">{{HERO_TITLE}}</h1>
+      <div class="cinema paused fresh" data-play="{{FILM_PLAY}}" data-pause="{{FILM_PAUSE}}"
+           data-mute="{{FILM_MUTE}}" data-sound="{{FILM_SOUND_ON}}" data-replay="{{FILM_REPLAY}}">
+        <video controls playsinline preload="none" muted poster="/assets/knight.jpg"
+               aria-label="{{SOCIAL_TITLE}}" src="/assets/linares.mp4"></video>
+        <div class="bar" hidden>
+          <button type="button" class="audio">
+            <svg class="loud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+            <svg class="quiet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16.5 9.5l5 5m0-5-5 5"/></svg>
+            <span>{{FILM_PLAY_WITH_SOUND}}</span>
+          </button>
+          <button type="button" class="toggle" aria-label="{{FILM_PLAY}}">
+            <svg class="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 20 12 7 20Z" fill="currentColor" stroke="none"/></svg>
+            <svg class="stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14" stroke-width="3"/></svg>
+            <svg class="again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.65 7"/></svg>
+          </button>
+          <button type="button" class="full" aria-label="{{FILM_FULLSCREEN}}">
+            <svg class="large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+          </button>
+          <input type="range" min="0" max="30" value="0" step="0.1" aria-label="{{FILM_SEEK}}">
         </div>
       </div>
     </section>
 
+    <section id="how-it-works" class="walkthrough wrap" aria-labelledby="workflow-title">
+      <h2 id="workflow-title" class="sr">{{WORKFLOW_TITLE}}</h2>
+      <p class="sr">{{INTRO}}</p>
+      <ol role="list" class="illustrated-steps">
+        <li>
+          <img src="/assets/capture.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+          <div class="explanation">
+            <span class="step-index" aria-hidden="true">01</span>
+            <h3>{{PHOTO_TITLE}}</h3>
+            <p>{{PHOTO_BODY}}</p>
+          </div>
+        </li>
+        <li>
+          <img src="/assets/discover.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+          <div class="explanation">
+            <span class="step-index" aria-hidden="true">02</span>
+            <h3>{{EVALUATION_TITLE}}</h3>
+            <p>{{EVALUATION_BODY}}</p>
+          </div>
+        </li>
+        <li>
+          <img src="/assets/ask.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+          <div class="explanation">
+            <span class="step-index" aria-hidden="true">03</span>
+            <h3>{{CONVERSATION_TITLE}}</h3>
+            <p>{{CONVERSATION_BODY}}</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <h2 id="faq-title" class="sr">{{FAQ_TITLE}}</h2>
+        <dl>
+          <div>
+            <dt>{{OFFLINE_QUESTION}}</dt>
+            <dd>{{OFFLINE_ANSWER}}</dd>
+          </div>
+          <div>
+            <dt>{{ACCOUNT_QUESTION}}</dt>
+            <dd>{{ACCOUNT_ANSWER}}</dd>
+          </div>
+          <div>
+            <dt>{{PHOTO_QUESTION}}</dt>
+            <dd>{{PHOTO_ANSWER}}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
     <section id="availability" class="availability wrap" aria-labelledby="availability-title">
-      <div class="availability-brand" aria-hidden="true">{{LOGO}}</div>
-      <h2 id="availability-title">{{AVAILABILITY_TITLE}}</h2>
-      <p>{{OPEN_SOURCE_BODY}}</p>
+      <h2 class="availability-brand" id="availability-title" aria-label="{{DOWNLOADS_LABEL}}">
+        {{LOGO}}
+        <span>Linares</span>
+      </h2>
       <div class="downloads" aria-label="{{DOWNLOADS_LABEL}}">{{DOWNLOAD_BUTTONS}}</div>
+      <p class="source-note">{{OPEN_SOURCE_BODY}}</p>
       {{AVAILABILITY_NOTICE}}
     </section>
   </main>

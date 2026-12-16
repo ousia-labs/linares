@@ -7,6 +7,14 @@ import { languages, loadCatalogues, escapeHtml, renderTemplate, languageMenu } f
 export const root = fileURLToPath(new URL("../", import.meta.url));
 export const output = join(root, "dist");
 const text = (path) => readFile(join(root, path), "utf8");
+const versioned = (path, contents) => path + "?v=" + createHash("sha256").update(contents).digest("hex").slice(0, 16);
+export const media = {
+  "assets/linares.mp4": "video/mp4",
+  "assets/knight.jpg": "image/jpeg",
+  "assets/capture.webp": "image/webp",
+  "assets/discover.webp": "image/webp",
+  "assets/ask.webp": "image/webp",
+};
 
 export function validateSettings(settings) {
   const checked = {};
@@ -41,9 +49,16 @@ export async function renderSite(rawSettings) {
     text("index.html"), text("404.html"), text("privacy.html"), text("terms.html"), text("android.html"), text("ios.html"), text("styles.css"), text("assets/linares.svg"),
     text("assets/github.svg"), text("assets/favicon.svg"), text("assets/OCTICONS-LICENSE.txt"), text("_headers"), loadCatalogues(),
   ]);
-  const stylesheet = "/styles.css?v=" + createHash("sha256").update(styles).digest("hex").slice(0, 16);
-  const pages = { "styles.css": styles, "assets/favicon.svg": favicon, "assets/OCTICONS-LICENSE.txt": iconLicense, "_headers": headers,
+  const [homeStyles, homeScript] = await Promise.all([text("home.css"), text("home.js")]);
+  const resources = {
+    STYLESHEET: versioned("/styles.css", styles),
+    HOME_STYLESHEET: versioned("/home.css", homeStyles),
+    HOME_SCRIPT: versioned("/home.js", homeScript),
+  };
+  const pages = { "styles.css": styles, "home.css": homeStyles, "home.js": homeScript,
+    "assets/favicon.svg": favicon, "assets/OCTICONS-LICENSE.txt": iconLicense, "_headers": headers,
     "robots.txt": settings.origin ? `User-agent: *\nAllow: /\nSitemap: ${settings.origin}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n" };
+  for (const file of Object.keys(media)) pages[file] = await readFile(join(root, file));
   for (const language of languages) {
     const copy = catalogues[language.code];
     const platforms = [{ name: "Android", page: "android/" }, { name: "iPhone", page: "ios/" }];
@@ -52,7 +67,7 @@ export async function renderSite(rawSettings) {
     const buttons = platforms.map(({ name, page }) =>
       `<a class="download" href="${language.path + page}">${phone}<span>${name}</span></a>`
     ).join("\n        ");
-    const values = { ...copy, LANG: language.code, HOME_PATH: language.path, SOCIAL_LOCALE: language.socialLocale, STYLESHEET: stylesheet, ANDROID_GROUP_URL: settings.androidGroupUrl };
+    const values = { ...copy, ...resources, LANG: language.code, HOME_PATH: language.path, SOCIAL_LOCALE: language.socialLocale, ANDROID_GROUP_URL: settings.androidGroupUrl };
     const markup = {
       LOGO: logo,
       GITHUB_LINK: settings.githubUrl

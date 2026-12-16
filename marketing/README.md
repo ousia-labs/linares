@@ -1,8 +1,7 @@
 # Linares marketing
 
-A static marketing site with HTML/CSS templates, validated translation
-catalogues, a Node build, and a
-loopback-only preview serving explicit public files. The layout uses Linares’s
+A static marketing site with HTML templates, validated translation
+catalogues, a Node build, and a loopback-only preview serving explicit public files. The layout uses Linares’s
 existing three-square mark, cream/charcoal/blue palette and system fonts.
 
 ## Run locally
@@ -20,7 +19,9 @@ after edits, then refresh. The preview serves only `dist/`, disables caching and
 sends `X-Robots-Tag: noindex, nofollow`. It does not expose source files.
 English is `/`, Spanish `/es/`, Catalan `/ca/`, German `/de/`, French `/fr/`,
 Italian `/it/` and European Portuguese `/pt/`, matching the app’s languages.
-The language menu and FAQ use native HTML; no browser JavaScript is needed.
+The homepage uses a muted film, three illustrated steps, an open FAQ and
+platform downloads. With JavaScript disabled, the video has native controls and
+all sections remain readable. Reduced motion disables autoplay and scroll effects.
 Privacy and terms are at `/privacy/` and `/terms/`, also under every language prefix.
 Android and iPhone beta instructions are at `/android/` and `/ios/`, with the
 same translated routes. Language switching keeps the current page. Every footer
@@ -30,9 +31,12 @@ centers just the privacy and terms links.
 
 - `index.html`, `android.html`, `ios.html`, `privacy.html`, `terms.html` and
   `404.html`: shared page templates.
-- `styles.css`: responsive layout and brand colors.
+- `styles.css` provides shared styles. `home.css` and `home.js` handle the film,
+  responsive illustrations and first-visit scrolling on the homepage.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
-- `assets/`: code-native brand vectors matching the app’s logo geometry.
+- `assets/` contains the brand vectors, film (`linares.mp4`), poster
+  (`knight.jpg`) and three WebP illustrations. The build and local preview
+  share the public media list in `scripts/build.mjs`.
 - `site.json`: domain, Android beta group, Android/iPhone downloads, public GitHub repository URL,
   and public contact name/email. Unconfigured values are `null`.
 
@@ -44,15 +48,15 @@ The first-step links open in another tab so users can return to the instructions
 Final download controls stay disabled with an availability explanation until
 their real HTTPS URLs are supplied; missing links remain `null`, never empty
 anchors or guessed store destinations. The optional `origin` enables canonical and language metadata once a
-domain is selected; it must be a credential-free HTTPS origin. Stylesheet URLs
-contain a content hash so changes invalidate old styles.
+domain is selected. It must be a credential-free HTTPS origin. Stylesheet and
+script URLs include a content hash to invalidate cached versions after changes.
 
 The Android closed-beta tester group is `linareschess@googlegroups.com`, supplied
 by the owner. `androidGroupUrl` points to `https://groups.google.com/g/linareschess`.
 Use the email address in Play Console's Google Groups tester setting. Testers
 must join the group and opt into the Play test with the same Google account.
-Group access and self-joining have not been verified; the Play release is not
-available yet, so keep `androidUrl` unset until the actual download is confirmed.
+The second step links to the configured Google Play listing. The iPhone page
+uses the configured TestFlight invitation.
 
 The GitHub mark sits beside the language menu and links to
 `https://github.com/ousia-labs/linares`, configured through `githubUrl`.

@@ -1,8 +1,8 @@
 {
   "origin": "https://linares.app",
-  "androidUrl": null,
+  "androidUrl": "https://play.google.com/store/apps/details?id=com.robinsrimal.linares",
   "androidGroupUrl": "https://groups.google.com/g/linareschess",
-  "iosUrl": null,
+  "iosUrl": "https://testflight.apple.com/join/QtYT8J5q",
   "githubUrl": "https://github.com/ousia-labs/linares",
   "contactName": "Robin Srimal",
   "contactEmail": "support@ousia-labs.com"

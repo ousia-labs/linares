@@ -13,7 +13,7 @@ const local = { origin: null, androidUrl: null, androidGroupUrl: "https://groups
 test("all supported catalogues render usable pages without invented destinations", async () => {
   const pages = await renderSite(local);
   const catalogues = await loadCatalogues();
-  assert.equal(Object.keys(pages).length, 5 + 6 * languages.length);
+  assert.equal(Object.keys(pages).filter(file => file.endsWith(".html")).length, 6 * languages.length);
   for (const {code, path} of languages) {
     const prefix = path.slice(1);
     const html = pages[prefix + "index.html"];
@@ -25,7 +25,7 @@ test("all supported catalogues render usable pages without invented destinations
     assert.match(html, /href="\/styles.css\?v=[a-f0-9]{16}"/);
     assert.match(html, /href="\/es\/" lang="es"/);
     assert.match(html, /href="\/ca\/" lang="ca"/);
-    assert.doesNotMatch(html, /\{\{|<script\b|rel="canonical"|href="#"|knightsandforks|testflight\.apple/);
+    assert.doesNotMatch(html, /\{\{|rel="canonical"|href="#"|knightsandforks|testflight\.apple/);
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
     assert.ok(pages[prefix + "404.html"].includes(catalogues[code].BACK_HOME));
     for (const page of ["", "android/", "ios/", "privacy/", "terms/"]) {
@@ -50,6 +50,35 @@ test("all supported catalogues render usable pages without invented destinations
   assert.throws(() => validateCatalogues(empty), /Empty or invalid/);
   assert.equal(renderTemplate("{{VALUE}}", { VALUE: '<script>"&' }), "&lt;script&gt;&quot;&amp;");
   assert.throws(() => renderTemplate("{{UNKNOWN}}", {}), /Unknown template/);
+});
+
+test("the film, illustrations, open FAQs and downloads are localized and self-contained", async () => {
+  const pages = await renderSite(local);
+  const catalogues = await loadCatalogues();
+  for (const {code, path} of languages) {
+    const html = pages[path.slice(1) + "index.html"];
+    const copy = catalogues[code];
+    assert.match(html, /href="\/home\.css\?v=[a-f0-9]{16}"/);
+    assert.match(html, /<script src="\/home\.js\?v=[a-f0-9]{16}" defer><\/script>/);
+    assert.equal((html.match(/<script\b/g) ?? []).length, 1);
+    assert.match(html, /<video controls playsinline preload="none" muted poster="\/assets\/knight\.jpg"/);
+    assert.match(html, /src="\/assets\/linares\.mp4"/);
+    for (const [, file] of html.matchAll(/(?:src|poster)="\/([^"?]+)/g)) assert.ok(pages[file], file);
+    assert.match(html, /href="#availability"/);
+    assert.equal((html.match(/<img .*?\.webp"/g) ?? []).length, 3);
+    assert.equal((html.match(/<dt>/g) ?? []).length, 3);
+    assert.equal((html.match(/<dd>/g) ?? []).length, 3);
+    assert.match(html, /<h2 id="workflow-title" class="sr">/);
+    assert.match(html, /<h2 id="faq-title" class="sr">/);
+    for (const key of ["FILM_PLAY_WITH_SOUND", "PHOTO_TITLE", "EVALUATION_TITLE", "CONVERSATION_TITLE", "OPEN_SOURCE_BODY"]) {
+      assert.ok(html.includes(renderTemplate("{{" + key + "}}", copy)), code + " " + key);
+    }
+    assert.doesNotMatch(html, /127\.0\.0\.1|localhost|\.local\/|<summary>[^<]*<span class="disclosure"/);
+    assert.doesNotMatch(html.slice(html.indexOf('id="availability"')), /github\.com/i);
+    for (const route of ["android", "ios", "terms", "privacy"]) {
+      assert.doesNotMatch(pages[path.slice(1) + route + "/index.html"], /<script\b|<video\b/);
+    }
+  }
 });
 
 test("only configured HTTPS downloads become links; domains remain optional", async () => {
@@ -125,6 +154,8 @@ test("publication includes a complete sitemap and security headers without expos
   }
   assert.doesNotMatch(pages["sitemap.xml"], /404|127\.0\.0\.1|pages\.dev/);
   assert.match(pages["_headers"], /Content-Security-Policy: default-src 'none'/);
+  assert.match(pages["_headers"], /script-src 'self'; media-src 'self'/);
+  assert.doesNotMatch(pages["_headers"], /unsafe-inline|unsafe-eval/);
   assert.match(pages["_headers"], /https:\/\/:project\.pages\.dev\/\*\n  X-Robots-Tag: noindex, nofollow/);
   assert.equal(pages["site.json"], undefined);
   const preview = await renderSite(local);
@@ -144,6 +175,20 @@ test("loopback preview serves public routes, correct 404s and no source files", 
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
+  for (const [file, type] of [["home.css", "text/css"], ["home.js", "text/javascript"], ["assets/knight.jpg", "image/jpeg"],
+    ["assets/capture.webp", "image/webp"], ["assets/discover.webp", "image/webp"], ["assets/ask.webp", "image/webp"]]) {
+    const response = await fetch(base + "/" + file + "?v=test");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type").split(";")[0], type);
+    assert.ok(pages._headers.includes(response.headers.get("content-security-policy")));
+  }
+  const video = pages["assets/linares.mp4"];
+  const clip = await fetch(base + "/assets/linares.mp4", {headers: {Range: "bytes=0-15"}});
+  assert.equal(clip.status, 206);
+  assert.equal(clip.headers.get("content-type"), "video/mp4");
+  assert.equal(clip.headers.get("content-range"), "bytes 0-15/" + video.length);
+  assert.equal(Buffer.from(await clip.arrayBuffer()).toString("ascii", 4, 8), "ftyp");
+  assert.equal((await fetch(base + "/assets/linares.mp4", {headers: {Range: "bytes=" + video.length + "-"}})).status, 416);
   for (const path of ["/", "/es/", "/ca/", "/privacy/", "/terms/", "/es/privacy/", "/es/terms/", "/ca/privacy/", "/ca/terms/", "/styles.css?v=example", "/assets/favicon.svg", "/assets/OCTICONS-LICENSE.txt", "/robots.txt", "/sitemap.xml"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);

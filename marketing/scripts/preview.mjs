@@ -2,11 +2,14 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { output } from "./build.mjs";
+import { media, output } from "./build.mjs";
 import { languages } from "./locales.mjs";
 
 const routes = new Map([
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+  ["/home.css", ["home.css", "text/css; charset=utf-8"]],
+  ["/home.js", ["home.js", "text/javascript; charset=utf-8"]],
+  ...Object.entries(media).map(([file, type]) => ["/" + file, [file, type]]),
   ["/assets/favicon.svg", ["assets/favicon.svg", "image/svg+xml"]],
   ["/assets/OCTICONS-LICENSE.txt", ["assets/OCTICONS-LICENSE.txt", "text/plain; charset=utf-8"]],
   ["/robots.txt", ["robots.txt", "text/plain; charset=utf-8"]],
@@ -24,16 +27,18 @@ for (const { path } of languages) {
 }
 
 export function previewServer(directory = output) {
+  let policy;
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.writeHead(405, { Allow: "GET, HEAD" }); res.end(); return;
     }
     try {
+      policy ??= (await readFile(join(directory, "_headers"), "utf8")).match(/^ +Content-Security-Policy: (.+)$/m)[1];
+      res.setHeader("Content-Security-Policy", policy);
       const url = new URL(req.url, "http://localhost");
       if (redirects.has(url.pathname)) {
         res.writeHead(308, { Location: redirects.get(url.pathname) + url.search }); res.end(); return;
@@ -42,7 +47,24 @@ export function previewServer(directory = output) {
       // Serve only the explicit public output; never resolve request paths against the repository.
       const [file, type, status = 200] = routes.get(url.pathname) ?? routes.get(`${language.path}404.html`);
       const body = await readFile(join(directory, file));
-      res.writeHead(status, { "Content-Type": type });
+      if (type === "video/mp4") {
+        res.setHeader("Accept-Ranges", "bytes");
+        const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+        if (range && req.method === "GET") {
+          const start = Number(range[1]);
+          const end = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+          if (start > end) {
+            res.writeHead(416, { "Content-Range": `bytes */${body.length}` });
+            res.end();
+            return;
+          }
+          res.writeHead(206, { "Content-Type": type, "Content-Range": `bytes ${start}-${end}/${body.length}`,
+            "Content-Length": end - start + 1 });
+          res.end(body.subarray(start, end + 1));
+          return;
+        }
+      }
+      res.writeHead(status, { "Content-Type": type, "Content-Length": body.length });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch {
       res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
