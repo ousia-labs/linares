@@ -20,7 +20,7 @@ allprojects {
 subprojects {
     listOf("com.android.application", "com.android.library").forEach { pluginId ->
         plugins.withId(pluginId) {
-            dependencies.add("implementation", dependencies.enforcedPlatform("com.fasterxml.jackson:jackson-bom:2.18.11"))
+            dependencies.add("implementation", dependencies.enforcedPlatform("com.fasterxml.jackson:jackson-bom:2.21.10"))
         }
     }
 }

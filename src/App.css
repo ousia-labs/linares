@@ -166,6 +166,30 @@ input, select, textarea { accent-color: var(--ink); }
 .message-body h1, .message-body h2, .message-body h3 { font-size: 1rem; margin: 14px 0 6px; }
 .message-body ul, .message-body ol { margin: 7px 0 12px; padding-left: 19px; }
 .message-body a { color: inherit; text-underline-offset: 3px; }
+.message-table {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin-bottom: 11px;
+  outline-offset: -2px;
+}
+.message-table:last-child { margin-bottom: 0; }
+.message-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .94rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.message-table :is(th, td) {
+  min-width: 6.25em;
+  padding: .55em .6em;
+  vertical-align: top;
+}
+.message-table :is(th, td):first-child { min-width: 5em; padding-left: 0; }
+.message-table :is(th, td):last-child { padding-right: 0; }
+.message-table th { font-weight: 600; text-align: start; border-bottom: 1px solid var(--line-strong); }
+.message-table tr + tr td { border-top: 1px solid var(--line); }
 .message-body pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

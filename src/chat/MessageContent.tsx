@@ -1,9 +1,14 @@
 import { useMemo, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Play } from "lucide-react";
 import { external, errorText, type Message } from "../api";
 import { parseVariation, type Variation } from "../board/variation";
 import { useTranslation } from "../i18n";
+
+function MessageTable({children}: {children?: ReactNode}) {
+  return <div className="message-table" tabIndex={0}><table>{children}</table></div>;
+}
 
 export function MessageContent({message, onVariation, onError}: {
   message: Message;
@@ -12,6 +17,7 @@ export function MessageContent({message, onVariation, onError}: {
 }) {
   const t = useTranslation();
   const components = useMemo(() => ({
+    table: MessageTable,
     a: ({href, children}: {href?: string; children?: ReactNode}) => {
       if (href?.startsWith("#variation=")) {
         const line = parseVariation(message.fen, href);
@@ -23,5 +29,7 @@ export function MessageContent({message, onVariation, onError}: {
       }}>{children}</a>;
     },
   }), [message.fen, onVariation, onError, t]);
-  return <ReactMarkdown disallowedElements={["img"]} components={components}>{message.content}</ReactMarkdown>;
+  return <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} components={components}>
+    {message.content}
+  </ReactMarkdown>;
 }
