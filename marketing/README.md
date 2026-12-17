@@ -51,7 +51,9 @@ centers just the privacy and terms links.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
 - `assets/` contains the brand vectors, film (`linares.mp4`), poster
   (`knight.jpg`) and three WebP illustrations. The build and local preview
-  share the public media list in `scripts/build.mjs`.
+  share the public media list in `scripts/build.mjs`. Keep the film project
+  and alternate cuts in the ignored `video/` folder at the repository root.
+  Only the published film belongs in `marketing/assets/linares.mp4`.
 - `site.json`: domain, Android beta group, Android/iPhone downloads, public GitHub repository URL,
   and public contact name/email. Unconfigured values are `null`.
 

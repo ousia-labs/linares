@@ -2,7 +2,7 @@
   color-scheme: light;
   --canvas: #f7f6f0;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --grain: url("../video/assets/labyrinth-graphite.png");
+  --grain: url("./art/labyrinth-graphite.png");
   --green-grid: url("./art/green.webp");
   --blue-grid: url("./art/blue.webp");
   --grid: var(--green-grid);

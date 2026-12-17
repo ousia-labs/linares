@@ -12,7 +12,7 @@ import { Dialog } from "./ui/Dialog";
 import { PositionHeader, PositionTitle } from "./library/PositionTitle";
 import { SourceIcon, SketchBin } from "./art/Sketches";
 import { LaunchArtwork } from "./art/LaunchArtwork";
-import rook from "../video/app/loading-rook.png";
+import rook from "./art/loading-rook.png";
 import { PositionButton } from "./library/PositionButton";
 import { TagPicker } from "./library/TagPicker";
 import { matchesTags, recentTags, visibleTags } from "./library/positions";

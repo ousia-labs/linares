@@ -2,8 +2,8 @@
 // boards and scrolling lists never need to generate or retain canvas textures.
 import {chromium} from "@playwright/test";
 import {readFile, writeFile} from "node:fs/promises";
-const drawing = await readFile("video/app/pieces.js", "utf8");
-const board = await readFile("video/app/board.js", "utf8");
+const drawing = await readFile("scripts/charcoal/pieces.js", "utf8");
+const board = await readFile("scripts/charcoal/board.js", "utf8");
 const browser = await chromium.launch({channel: "chrome"});
 try {
   const page = await browser.newPage();

@@ -17,6 +17,14 @@ playwright-report/
 *.sqlite*
 *.db*
 
+# Keep film work, local previews and movie exports out of Git.
+/video/
+/marketing/preview/
+*.mp4
+*.mov
+*.webm
+!/marketing/assets/linares.mp4
+
 # Compiled artifacts (keep source artwork and the Gradle wrapper)
 *.o
 *.obj

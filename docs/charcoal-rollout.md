@@ -1,6 +1,6 @@
 # Charcoal rollout
 
-The visual reference is the Charcoal light and dark study in `video/app` at fc2d6c0. Keep native storage, chess rules, recognition, engine analysis, account and streaming chat in the production path. The preview remains usable for comparison.
+The Charcoal light and dark study at commit `fc2d6c0` was the visual reference. The app handles native storage, chess rules, recognition, engine analysis, account and streaming chat.
 
 1. **Artwork and layout.** Export both textured boards and twelve pieces from the study. Share the drawings across miniatures, playable boards, settings and pickers. Use the paper texture, knight illustration and serif titles in both appearances. Check narrow widths, safe areas and keyboard height.
 2. **Positions and settings.** Persist optional titles without losing existing data. Keep editable colour tags, five recent custom filters and the expandable list. Use illustrated source and settings sheets. Check reopening, errors and localization.
@@ -10,7 +10,7 @@ The visual reference is the Charcoal light and dark study in `video/app` at fc2d
 
 ## Implementation
 
-- The app uses illustrations from `src/art` and the paper texture from `video/assets`. The [header knight](#header-knight) has extra space above its ears for the status bar. To regenerate the boards and pieces after changing the study, run `node scripts/render-charcoal.mjs` from the repository root with Chrome installed. The app loads the rendered images directly.
+- The app uses illustrations and paper texture from `src/art`. The [header knight](#header-knight) has extra space above its ears for the status bar. To regenerate the boards and pieces after editing the drawings in `scripts/charcoal`, run `node scripts/render-charcoal.mjs` from the repository root with Chrome installed. The app loads the rendered images directly.
 - Database version 9 adds optional position titles. A blank title stays empty in the editor, collection, chat and analysis. The pencil remains available in chat and analysis. A long press or right-click on a saved board opens the title and tag editor. Renaming leaves tag recency unchanged.
 - The side at the bottom determines the saved orientation and initial colour tag. Removing the tag leaves that orientation intact. Filters show only used colours and the five most recent custom tags, with a plus to expand the list.
 - Play moves tracks the turn. Place pieces keeps an unfinished draft while play continues. A full FEN loads with its own turn, castling rights and move counters. After manual edits, review skips known decisions and rules out castling with a king or rook that has since moved.
@@ -25,6 +25,6 @@ The visual reference is the Charcoal light and dark study in `video/app` at fc2d
 
 ## Header knight
 
-The built-in image generator extended `video/assets/labyrinth-01.png` for the app. The original film frame stays separate. The header uses [the extended illustration](../src/art/header-knight.png) in both appearances.
+The built-in image generator extended the original knight drawing for the app. The header uses [the extended illustration](../src/art/header-knight.png) in both appearances.
 
 > Extend this charcoal chess illustration upward. Keep the existing drawing and horizontal framing intact. Complete the tips of both ears and the mane of the large knight on the right, with a clear band of lightly shaded paper above them, about 15% of the final image height. Match the original soft, rough graphite strokes, contrast, silhouettes and mist. Keep every chess piece in place. No text, borders, extra objects or interface elements. Landscape 3:2.
