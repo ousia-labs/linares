@@ -136,6 +136,10 @@ function mountWalkthrough() {
 
     if (touch) {
       root.classList.add("native-snap");
+      // Recalculate the fades when a small resize changes the page layout.
+      const layout = new ResizeObserver(() => ScrollTrigger.refresh(true));
+      layout.observe(document.getElementById("smooth-content"));
+      controller.signal.addEventListener("abort", () => layout.disconnect());
       // Back and Forward can restore the old scroll position at a new hash.
       window.addEventListener("hashchange", () => {
         document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
@@ -191,8 +195,9 @@ function mountWalkthrough() {
         });
       }
       const start = touch ? () => panel.offsetTop - panels[0].offsetHeight : "top bottom";
+      const end = touch && panel === panels.at(-1) ? "clamp(top top)" : "top top";
       gsap.timeline({
-        scrollTrigger: { trigger: panel, start, end: "top top", scrub: true },
+        scrollTrigger: { trigger: panel, start, end, scrub: true },
         defaults: { ease: "sine.inOut", duration: 0.74 }
       })
         .fromTo(previous, { "--leave": 1 }, { "--leave": 0 }, 0)
@@ -232,6 +237,7 @@ Open `http://127.0.0.1:4173/`. In an existing app, use its development server. F
 | Desktop wheel, trackpad and arrow keys | Each section is reachable. Reverse mid-transition and check for jumps or blank frames. |
 | Quick finger flicks in both directions | Each normal swipe settles on the adjacent section. A short drag can settle back. Try a reversal before lifting your finger. |
 | Real iPhone Safari and Android Chrome | Content follows the finger. Test with browser bars expanded and collapsed, then rotate. Emulation alone cannot confirm how touch feels. |
+| Final fade on mobile | Scroll to the bottom. Change the viewport height slightly without changing its width. After it settles, the final panel should have opacity 1 without rotating the phone. Scroll back one panel and check that the final panel fades out. |
 | Short screens, long copy and larger text | All text, the action and footer links remain reachable. Check a narrow portrait view and landscape. |
 | Direct links and history | Open `/#how` and `/#action`, use the header link, then test Back and Forward. |
 | Reduced motion and disabled JavaScript | All sections are visible in document order without fades or snapping. Check keyboard focus and media controls. |

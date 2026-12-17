@@ -91,6 +91,10 @@ function startWalkthrough() {
     if (nativeSnap) {
       // The browser handles the whole swipe, including momentum and settling.
       root.classList.add("native-snap");
+      // Small height changes can move the panels without triggering a GSAP refresh.
+      const layout = new ResizeObserver(() => ScrollTrigger.refresh(true));
+      layout.observe(document.getElementById("smooth-content"));
+      events.signal.addEventListener("abort", () => layout.disconnect());
     } else {
       const smoother = ScrollSmoother.create({ smooth: .8 });
       // Keep anchors on the document so the fixed wrapper can't scroll separately.
@@ -142,8 +146,10 @@ function startWalkthrough() {
       }
       // The intro is one stable screen tall even when mobile browser bars hide.
       const start = nativeSnap ? () => panel.offsetTop - panels[0].offsetHeight : "top bottom";
+      // The final fade must finish even if the page ends before the panel reaches the top.
+      const end = nativeSnap && panel === panels.at(-1) ? "clamp(top top)" : "top top";
       gsap.timeline({
-        scrollTrigger: { trigger: panel, start, end: "top top", scrub: true },
+        scrollTrigger: { trigger: panel, start, end, scrub: true },
         defaults: { ease: "sine.inOut", duration: .74 },
       })
         .fromTo(previous, { "--leave": 1 }, { "--leave": 0 }, 0)
