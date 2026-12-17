@@ -146,12 +146,17 @@ test("running answers stay attached when returning home and can still be stopped
   await mockNative(page);
   await page.goto("/");
   await position(page, "t1").click();
+  await page.getByRole("button", {name: "Edit position", exact: true}).click();
+  await page.getByLabel("Position title", {exact: true}).fill("Club game");
+  await page.getByRole("button", {name: "Close", exact: true}).click();
   await page.evaluate(() => {(window as any).deferReply = true;});
   await page.getByLabel("Message", {exact: true}).fill("Assess this");
   await page.getByRole("button", {name: "Send message"}).click();
   await expect(page.getByRole("button", {name: "Stop response"})).toBeVisible();
   await expect(page.getByRole("button", {name: "Edit position", exact: true})).toBeDisabled();
-  await expect(page.getByRole("button", {name: "Edit position", exact: true})).toHaveCSS("opacity", "1");
+  const title = page.getByRole("button", {name: "Club game", exact: true});
+  await expect(title).toBeDisabled();
+  await expect(title).toHaveCSS("opacity", "1");
   await expect(page.locator(".thinking-mark path")).toHaveCount(3);
   await expect(page.locator(".thinking")).toHaveText("");
   expect(await page.locator(".thinking-mark").evaluate(element => element.getAnimations({subtree: true}).length)).toBe(2);
@@ -200,9 +205,11 @@ for (const appearance of ["light", "dark"] as const) {
     await expect(page.locator(".thinking")).toHaveAccessibleName("Thinking");
     await expect(mark.locator("path").first()).toHaveCSS("fill", appearance === "dark" ? "rgb(238, 238, 238)" : "rgb(44, 44, 44)");
     for (const colour of ["Green", "Blue"]) {
+      await page.getByRole("button", {name: "Back to positions"}).click();
       await page.getByRole("button", {name: "Settings", exact: true}).click();
       await page.getByRole("radio", {name: colour, exact: true}).check();
       await page.getByRole("button", {name: "Close", exact: true}).click();
+      await position(page, "t1").click();
       const boardColour = await page.locator(".position-marker").evaluate(element => {
         const swatch = element.appendChild(document.createElement("i"));
         swatch.style.color = "var(--board-dark)";

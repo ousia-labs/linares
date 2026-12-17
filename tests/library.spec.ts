@@ -255,7 +255,7 @@ test.describe("overview long press", () => {
     await expect(dialog).toBeVisible();
     await touch.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("heading", {name: "Edit position"})).toBeVisible();
+    await expect(dialog.locator(".sheet-header h2")).toHaveCount(0);
     await expect(dialog.getByRole("button", {name: "Close", exact: true})).not.toBeFocused();
     await expect(page.locator(".chat-view")).toHaveCount(0);
     await expect(dialog.getByRole("button", {name: "Remove tag White", exact: true})).toBeVisible();
@@ -323,7 +323,7 @@ test("tag editing, error feedback, deletion and settings remain available", asyn
   await position(page, "t1").click({button: "right"});
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Position title", {exact: true})).toBeVisible();
-  await expect(dialog.getByRole("heading", {name: "Edit position"})).toBeVisible();
+  await expect(dialog).toHaveAccessibleName("Edit position");
   await dialog.getByRole("button", {name: "Remove tag Tournament", exact: true}).click();
   await page.evaluate(() => {(window as any).failUpdate = true;});
   await dialog.getByRole("button", {name: "Add tag Endgame", exact: true}).click();
@@ -502,7 +502,7 @@ for (const [width, appearance, fontSize] of [[390, "light", 17], [320, "dark", 1
     await dialog.getByRole("textbox", {name: "New tag"}).fill("Quarterfinal round preparation");
     await dialog.getByRole("button", {name: "Add tag", exact: true}).click();
     await expect(dialog.getByRole("button", {name: "Remove tag Quarterfinal round preparation", exact: true})).toBeVisible();
-    await expect(dialog.getByRole("heading", {name: "Edit position"})).toBeVisible();
+    await expect(dialog).toHaveAccessibleName("Edit position");
     const styles = await dialog.evaluate(el => {
       const selected = el.querySelector(".chosen-tag")!, suggested = el.querySelector(".suggested-tag")!;
       return {filled: getComputedStyle(selected).backgroundColor, outlined: getComputedStyle(suggested).backgroundColor,

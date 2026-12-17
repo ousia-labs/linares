@@ -37,6 +37,32 @@ test("the setup perspective follows a position through chat, exploration and a n
   expect(creates.map((c: any) => c.args)).toEqual([{fen: start, playerSide: "black", tags: ["Black"]}]);
 });
 
+test("the hint bulb stays transparent and undimmed while pressing and saving", async ({page}) => {
+  await mockNative(page);
+  await page.addInitScript(() => {(window as any).testPlatform = "android";});
+  await page.goto("/");
+  await position(page, "t1").click();
+  await page.getByRole("button", {name: "Explore starting position"}).click();
+  await page.evaluate(() => {(window as any).deferSettings = true;});
+  const toggle = page.locator(".move-hint-toggle");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({colorScheme});
+    await expect(page.locator("html")).toHaveAttribute("data-appearance", colorScheme);
+    for (const enabled of [true, false]) {
+      await toggle.hover();
+      await page.mouse.down();
+      await expect(toggle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(toggle).toHaveCSS("box-shadow", "none");
+      await page.mouse.up();
+      await expect(toggle).toBeDisabled();
+      await expect(toggle).toHaveCSS("opacity", "1");
+      await expect(toggle.locator(".bulb-rays")).toHaveCSS("opacity", enabled ? "1" : "0");
+      await page.evaluate(() => (window as any).finishSettings());
+      await expect(toggle).toBeEnabled();
+    }
+  }
+});
+
 test("best move hints save immediately and match the study on both board colours", async ({page}) => {
   await mockNative(page);
   await page.goto("/");
@@ -56,6 +82,8 @@ test("best move hints save immediately and match the study on both board colours
   await expect(arrow.locator("path")).toHaveAttribute("d", "M 65 71.6 L 65 55 L 58 55");
   for (const [colour, mode, width] of [["Green", "Light", 390], ["Blue", "Light", 390], ["Green", "Dark", 320], ["Blue", "Dark", 1440]] as const) {
     await page.setViewportSize({width, height: 844});
+    await page.getByRole("button", {name: "Close board"}).click();
+    await page.getByRole("button", {name: "Back to positions"}).click();
     await page.getByRole("button", {name: "Settings", exact: true}).click();
     const dialog = page.getByRole("dialog", {name: "Settings", exact: true});
     await expect(dialog.getByRole("switch", {name: "Show best move", exact: true})).toHaveCount(0);
@@ -64,6 +92,9 @@ test("best move hints save immediately and match the study on both board colours
     expect(await dialog.locator("input[name='board-colour']:checked + span").evaluate(el => getComputedStyle(el).boxShadow)).not.toContain("inset");
     await page.screenshot({path: `.local/screenshots/hint-settings-${colour}-${mode}-${width}.png`});
     await dialog.getByRole("button", {name: "Close", exact: true}).click();
+    await position(page, "t1").click();
+    await page.getByRole("button", {name: "Explore starting position"}).click();
+    await expect(arrow).toBeVisible();
     const board = (await page.getByTestId("chessboard").boundingBox())!;
     const overlay = (await arrow.boundingBox())!;
     for (const key of ["x", "y", "width", "height"] as const) expect(Math.abs(board[key] - overlay[key])).toBeLessThan(1);
@@ -103,6 +134,7 @@ test("best move hints save immediately and match the study on both board colours
 
 test("normal exploration records one editable line beneath the board", async ({page}) => {
   await mockNative(page);
+  await page.addInitScript(() => { (window as any).testPlatform = "ios"; });
   await page.goto("/");
   await page.evaluate(() => {(window as any).hintMove = "b1c3";});
   await position(page, "t1").click();
@@ -128,11 +160,10 @@ test("normal exploration records one editable line beneath the board", async ({p
   await strip.getByRole("button", {name: "Next move", exact: true}).click();
   await expect(page.getByTestId("chessboard")).toHaveAttribute("data-fen", branchedFen!);
   await expect(page.getByRole("img", {name: "Evaluation: +0.35", exact: true})).toBeVisible();
-  for (const [width, appearance] of [[320, "Dark"], [390, "Light"], [1440, "Dark"]] as const) {
+  for (const [width, appearance] of [[320, "dark"], [390, "light"], [1440, "dark"]] as const) {
     await page.setViewportSize({width, height: 844});
-    await page.getByRole("button", {name: "Settings", exact: true}).click();
-    await page.getByRole("radio", {name: appearance, exact: true}).check();
-    await page.getByRole("button", {name: "Close", exact: true}).click();
+    await page.emulateMedia({colorScheme: appearance});
+    await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
     const board = (await page.getByTestId("chessboard").boundingBox())!;
     const nav = (await strip.boundingBox())!;
     expect(nav.y).toBeGreaterThanOrEqual(board.y + board.height);
@@ -186,17 +217,22 @@ test("saved variations retain the whole line, survive reopening, and remain inde
   await expect(page.getByRole("button", {name: "Variations 2", exact: true})).toBeVisible();
   await page.getByRole("button", {name: "Close board", exact: true}).click();
   await page.reload();
-  await position(page, "t1").click();
-  await page.getByRole("button", {name: "Explore starting position"}).click();
-  await page.getByRole("button", {name: "Variations 2", exact: true}).click();
   const entries = page.locator(".saved-variation-preview");
-  await expect(entries).toHaveText(["1. e4 c5", "1. e4 e5 2. Nf3"]);
-  for (const [width, appearance, colour] of [[320, "Dark", "Green"], [390, "Light", "Blue"], [1440, "Light", "Green"]] as const) {
+  const views = [[320, "Dark", "Green"], [390, "Light", "Blue"], [1440, "Light", "Green"]] as const;
+  for (const [index, [width, appearance, colour]] of views.entries()) {
+    if (index > 0) {
+      await page.getByRole("button", {name: "Close board"}).click();
+      await page.getByRole("button", {name: "Back to positions"}).click();
+    }
     await page.setViewportSize({width, height: 844});
     await page.getByRole("button", {name: "Settings", exact: true}).click();
     await page.getByRole("radio", {name: appearance, exact: true}).check();
     await page.getByRole("radio", {name: colour, exact: true}).check();
     await page.getByRole("button", {name: "Close", exact: true}).click();
+    await position(page, "t1").click();
+    await page.getByRole("button", {name: "Explore starting position"}).click();
+    await page.getByRole("button", {name: "Variations 2", exact: true}).click();
+    await expect(entries).toHaveText(["1. e4 c5", "1. e4 e5 2. Nf3"]);
     const saved = (await page.locator(".saved-variations").boundingBox())!;
     const board = (await page.getByTestId("chessboard").boundingBox())!;
     expect(saved.y).toBeGreaterThanOrEqual(board.y + board.height);

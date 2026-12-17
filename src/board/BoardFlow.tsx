@@ -5,7 +5,7 @@ import type { Variation } from "./variation";
 import { useTranslation } from "../i18n";
 import { Dialog } from "../ui/Dialog";
 import { TagPicker } from "../library/TagPicker";
-import { PositionHeading, PositionTitle } from "../library/PositionTitle";
+import { PositionTitle } from "../library/PositionTitle";
 import { resolveTags } from "../library/tags";
 import { BoardEditor } from "./BoardEditor";
 import { PhotoPosition, type PhotoSource } from "./PhotoPosition";
@@ -15,10 +15,9 @@ import { manualReview } from "./setup";
 export type BoardView = { fen: string; imageFile?: PhotoSource; variation?: Variation };
 type Candidate = {fen: string; side: PlayerSide};
 
-export function BoardFlow({ boardView, thread, onEdit, tags, settings, settingsPending, analysisAvailable, busy, alert, onSettingsChange, onOpenSettings, onCreate, onClose, onError, onSources }: {
+export function BoardFlow({ boardView, thread, tags, settings, settingsPending, analysisAvailable, busy, alert, onSettingsChange, onOpenSettings, onCreate, onClose, onError, onSources }: {
   boardView: BoardView;
   thread: Thread | null;
-  onEdit: (thread: Thread) => void;
   tags: string[];
   settings: Settings;
   settingsPending: boolean;
@@ -79,12 +78,11 @@ export function BoardFlow({ boardView, thread, onEdit, tags, settings, settingsP
 
   return <>
     {thread || imageFile ? <>
-      <header className="mobile-header">
+      {imageFile && <header className="mobile-header">
         <button className="icon-button" aria-label={t("Close board")} onClick={onClose}><ChevronLeft size={24} /></button>
         <button className="icon-button" title={t("Settings")} aria-label={t("Settings")} onClick={onOpenSettings}><SettingsIcon size={20} /></button>
-      </header>
+      </header>}
       {!candidate && alert}
-      {thread && <PositionHeading thread={thread} disabled={!isNative || busy} onEdit={onEdit} />}
       <main className={imageFile ? "board-content photo-content" : "board-content analysis-content"}>
         {imageFile ? <PhotoPosition file={imageFile} onContinue={namePosition} /> : editor}
       </main>

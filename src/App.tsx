@@ -9,7 +9,7 @@ import { SettingsDialog } from "./settings/SettingsDialog";
 import { useSettings } from "./settings/useSettings";
 import { useAppearance } from "./settings/useAppearance";
 import { Dialog } from "./ui/Dialog";
-import { PositionHeading, PositionTitle } from "./library/PositionTitle";
+import { PositionHeader, PositionTitle } from "./library/PositionTitle";
 import { SourceIcon, SketchBin } from "./art/Sketches";
 import { LaunchArtwork } from "./art/LaunchArtwork";
 import rook from "../video/app/loading-rook.png";
@@ -200,6 +200,7 @@ function App() {
 
   const filteredThreads = threads.filter(thread => matchesTags(thread, selectedTags));
   const currentPosition = screen === "analysis" && active ? threads.find(thread => thread.id === active.id) ?? active : null;
+  const closeBoard = () => {setError(""); setBoardView(null);};
   const canSend = isNative && analysisAvailable && auth.sharing && !!settings.model && !!active && !loading;
   const mobile = isNative && (platform === "android" || platform === "ios");
   const alert = error && <div className="error-banner" role="alert"><span>{t(error)}</span><button className="icon-button small" aria-label={t("Dismiss error")} onClick={() => setError("")}><X size={15} /></button></div>;
@@ -231,21 +232,21 @@ function App() {
       <LaunchArtwork className="rook" image={rook} dark={appearanceState.appearance === "dark"} />
     </div>}
     <div className={`ios-app ${boardView ? "board-screen" : ""} ${composerFocused ? "keyboard-open" : ""}`} data-theme={settings.theme} inert={loading}>
-      {boardView && <BoardFlow boardView={boardView} thread={currentPosition} onEdit={editPosition}
+      {currentPosition && <PositionHeader thread={currentPosition} disabled={!isNative || busy || opening} onEdit={editPosition}
+        backLabel={boardView ? t("Close board") : t("Back to positions")}
+        onBack={boardView ? closeBoard : () => {setScreen("home"); setComposerFocused(false);}} />}
+      {boardView && <BoardFlow boardView={boardView} thread={currentPosition}
         tags={tags} settings={settings} settingsPending={preferences.pending}
         analysisAvailable={analysisAvailable} busy={busy} alert={editThread || settingsOpen ? null : alert} onSettingsChange={preferences.update}
         onOpenSettings={() => setSettingsOpen(true)} onCreate={createPosition}
-        onSources={() => {setBoardView(null); setNewOpen(true);}} onClose={() => {setError(""); setBoardView(null);}} onError={setError} />}
+        onSources={() => {setBoardView(null); setNewOpen(true);}} onClose={closeBoard} onError={setError} />}
       {(!boardView || (!currentPosition && !boardView.imageFile)) && <>
-      <header className={`mobile-header ${screen === "home" ? "home-header" : ""}`}>
-        {screen !== "home" &&
-          <button className="icon-button" aria-label={t("Back to positions")} title={t("Back to positions")} onClick={() => {setScreen("home"); setComposerFocused(false);}}><ChevronLeft size={24} /></button>
-        }
-        <button className="icon-button" title={t("Settings")} aria-label={t("Settings")} onClick={() => {setError(""); setSettingsOpen(true);}}><SettingsIcon size={20} /></button>
-      </header>
-      {currentPosition
-        ? <PositionHeading thread={currentPosition} disabled={!isNative || busy || opening} onEdit={editPosition} />
-        : <h1 className="screen-title">{t("Positions")}</h1>}
+      {!currentPosition && <>
+        <header className="mobile-header home-header">
+          <button className="icon-button" title={t("Settings")} aria-label={t("Settings")} onClick={() => {setError(""); setSettingsOpen(true);}}><SettingsIcon size={20} /></button>
+        </header>
+        <h1 className="screen-title">{t("Positions")}</h1>
+      </>}
       {!boardView && !editThread && !settingsOpen && !newOpen && alert}
 
       {currentPosition ? (
@@ -299,7 +300,8 @@ function App() {
       )}
 
       {editThread && (
-        <Dialog title={deleteConfirm ? "Delete position" : "Edit position"} className="position-dialog" dismissible={!saving} onClose={() => void closeEditor()}>
+        <Dialog title={deleteConfirm ? "Delete position" : "Edit position"} hideTitle={!deleteConfirm}
+          className="position-dialog" dismissible={!saving} onClose={() => void closeEditor()}>
           {alert}
           <PositionTitle fen={editThread.initialFen} side={editThread.playerSide} title={title}
             disabled={saving} onChange={deleteConfirm ? undefined : setTitle} />

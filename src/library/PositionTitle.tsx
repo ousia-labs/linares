@@ -1,22 +1,32 @@
+import { ChevronLeft } from "lucide-react";
 import type { PlayerSide, Thread } from "../api";
 import { SketchPencil } from "../art/Sketches";
 import { useTranslation } from "../i18n";
 import { BoardThumbnail } from "./BoardThumbnail";
 
-export function PositionHeading({thread, disabled, onEdit}: {
+export function PositionHeader({thread, disabled, onEdit, backLabel, onBack}: {
   thread: Thread;
   disabled: boolean;
   onEdit: (thread: Thread) => void;
+  backLabel: string;
+  onBack: () => void;
 }) {
   const t = useTranslation();
-  const title = thread.title || undefined;
-  const Heading = title ? "h1" : "div";
-  return <Heading className="screen-title position-heading" aria-label={title}>
-    <button aria-label={t("Edit position")} aria-description={title} aria-haspopup="dialog"
-      title={t("Edit position")} disabled={disabled} onClick={() => onEdit(thread)}>
-      {title && <span>{title}</span>}<SketchPencil />
-    </button>
-  </Heading>;
+  const edit = () => onEdit(thread);
+  return <>
+    <header className="mobile-header">
+      <button className="icon-button" aria-label={backLabel} title={backLabel} onClick={onBack}><ChevronLeft size={24} /></button>
+      <button className="icon-button edit-position" aria-label={t("Edit position")} aria-description={thread.title || undefined}
+        aria-haspopup="dialog" title={t("Edit position")} disabled={disabled} onClick={edit}>
+        <SketchPencil />
+      </button>
+    </header>
+    {thread.title ? <h1 className="screen-title position-heading">
+      <button aria-haspopup="dialog" title={t("Edit position")} disabled={disabled} onClick={edit}>
+        <span>{thread.title}</span>
+      </button>
+    </h1> : <div className="screen-title position-heading" aria-hidden="true" />}
+  </>;
 }
 
 interface Props {
@@ -31,8 +41,8 @@ export function PositionTitle({fen, side, title, onChange, disabled}: Props) {
   const t = useTranslation();
   return <div className="position-preview">
     <BoardThumbnail fen={fen} orientation={side} id="editing-position" />
-    {onChange ? <label>
-      <input value={title} aria-label={t("Position title")}
+    {onChange ? (
+      <input value={title} aria-label={t("Position title")} placeholder={t("Title")}
         maxLength={60} disabled={disabled} enterKeyHint="done"
         onChange={event => onChange(event.target.value)}
         onKeyDown={event => {
@@ -41,7 +51,6 @@ export function PositionTitle({fen, side, title, onChange, disabled}: Props) {
             event.currentTarget.blur();
           }
         }} />
-      <SketchPencil />
-    </label> : title && <strong>{title}</strong>}
+    ) : title && <strong>{title}</strong>}
   </div>;
 }

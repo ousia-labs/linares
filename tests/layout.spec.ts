@@ -81,6 +81,7 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
     await expect(page.locator(".message.assistant .message-body")).toHaveCSS("font-size", "34px");
     await noOverflow();
     await page.screenshot({path: `.local/screenshots/large-text-chat-${width}.png`});
+    await page.getByRole("button", {name: "Back to positions"}).click();
     await page.getByRole("button", {name: "Settings", exact: true}).click();
     await noOverflow();
     await page.screenshot({path: `.local/screenshots/large-text-settings-${width}.png`});
@@ -91,7 +92,6 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
       await page.getByRole("button", {name: "Back to settings"}).click();
     }
     await page.getByRole("button", {name: "Close", exact: true}).click();
-    await page.getByRole("button", {name: "Back to positions"}).click();
     await openSetupBoard(page);
     await page.getByRole("button", {name: "Place pieces", exact: true}).click();
     await page.getByRole("button", {name: "Square a2", exact: true}).click();
@@ -120,12 +120,18 @@ test("main controls have at least 44px touch targets without enlarging icons", a
     }
   };
   await checkTargets(".mobile-header button, .tag-controls button, .home-footer button");
+  const checkPositionHeader = async () => {
+    const header = page.locator(".mobile-header");
+    await expect(header.getByRole("button")).toHaveCount(2);
+    await expect(header.getByRole("button", {name: "Settings"})).toHaveCount(0);
+    await expect(header.locator("button:last-child .sketch-pencil")).toBeVisible();
+    await expect(page.locator(".position-heading")).toBeEmpty();
+    await checkTargets(".mobile-header button");
+  };
   await position(page, "t1").click();
-  await checkTargets(".position-heading button");
-  await expect(page.locator(".position-heading .sketch-pencil")).toBeVisible();
-  await expect(page.locator(".position-heading")).toHaveText("");
+  await checkPositionHeader();
   await page.getByRole("button", {name: "Explore starting position"}).click();
-  await checkTargets(".position-heading button");
+  await checkPositionHeader();
   await page.getByRole("button", {name: "Close board"}).click();
   await page.getByRole("button", {name: "Back to positions"}).click();
   await page.getByRole("button", {name: "Settings", exact: true}).click();
@@ -256,8 +262,8 @@ for (const appearance of ["light", "dark"] as const) {
     await expect(page.getByRole("button", {name: "Flip board"})).toHaveCount(0);
     await expect(page.getByRole("button", {name: "Starting position", exact: true})).toHaveCount(0);
     await expect(page.locator(".player-label, [aria-label='Board mode']")).toHaveCount(0);
-    await page.getByRole("button", {name: "Settings", exact: true}).click();
-    await expect(page.getByRole("dialog", {name: "Settings"})).toBeVisible();
+    await page.getByRole("button", {name: "Edit position", exact: true}).click();
+    await expect(page.getByRole("dialog", {name: "Edit position"})).toBeVisible();
     await page.getByRole("button", {name: "Close", exact: true}).click();
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({width, height: 844});

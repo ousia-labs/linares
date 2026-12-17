@@ -216,6 +216,7 @@ export function BoardEditor({ fen, orientation, onFlip, onChange, onContinue, va
           title={t(showBestMove ? "Hide best move" : "Show best move")}
           aria-label={t(showBestMove ? "Hide best move" : "Show best move")}
           aria-pressed={showBestMove}
+          aria-busy={bestMoveAvailable && !onToggleBestMove}
           disabled={!bestMoveAvailable || !onToggleBestMove}
           onClick={onToggleBestMove}
         >
