@@ -19,9 +19,11 @@ async function homeBundle() {
   return scripts.join("\n;\n");
 }
 const versioned = (path, contents) => path + "?v=" + createHash("sha256").update(contents).digest("hex").slice(0, 16);
+const filmPreview = "assets/knight-play.jpg";
 export const media = {
   "assets/linares.mp4": "video/mp4",
   "assets/knight.jpg": "image/jpeg",
+  [filmPreview]: "image/jpeg",
   "assets/capture.webp": "image/webp",
   "assets/discover.webp": "image/webp",
   "assets/ask.webp": "image/webp",
@@ -73,6 +75,7 @@ export async function renderSite(rawSettings) {
     "robots.txt": settings.origin ? `User-agent: *\nAllow: /\nSitemap: ${settings.origin}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n" };
   for (const file of Object.keys(media)) pages[file] = await readFile(join(root, file));
   resources.CONVERSATION_IMAGE = versioned("/assets/ask.webp", pages["assets/ask.webp"]);
+  const previewUrl = settings.origin && versioned(settings.origin + "/" + filmPreview, pages[filmPreview]);
   for (const language of languages) {
     const copy = catalogues[language.code];
     const platforms = [{ name: "Android", page: "android/" }, { name: "iPhone", page: "ios/" }];
@@ -81,9 +84,20 @@ export async function renderSite(rawSettings) {
     const buttons = platforms.map(({ name, page }) =>
       `<a class="download" href="${language.path + page}">${phone}<span>${name}</span></a>`
     ).join("\n        ");
-    const values = { ...copy, ...resources, LANG: language.code, HOME_PATH: language.path, SOCIAL_LOCALE: language.socialLocale, ANDROID_GROUP_URL: settings.androidGroupUrl };
+    const values = {
+      ...copy, ...resources, LANG: language.code, HOME_PATH: language.path, SOCIAL_LOCALE: language.socialLocale,
+      SOCIAL_DESCRIPTION: copy.HERO_TITLE.replace(/\s+/g, " "), ANDROID_GROUP_URL: settings.androidGroupUrl,
+    };
     const markup = {
       LOGO: logo,
+      FILM_PREVIEW: previewUrl ? [
+        `<meta property="og:image" content="${escapeHtml(previewUrl)}">`,
+        '<meta property="og:image:type" content="image/jpeg">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        `<meta property="og:image:alt" content="${escapeHtml(copy.FILM_PREVIEW_ALT)}">`,
+        '<meta name="twitter:card" content="summary_large_image">',
+      ].join("\n  ") : "",
       GITHUB_LINK: settings.githubUrl
         ? `<a class="github-link" href="${escapeHtml(settings.githubUrl)}" aria-label="${escapeHtml(copy.GITHUB_LABEL)}" title="${escapeHtml(copy.GITHUB_LABEL)}">${github}</a>`
         : `<span class="github-link" role="img" aria-label="${escapeHtml(copy.GITHUB_PENDING)}" title="${escapeHtml(copy.GITHUB_PENDING)}">${github}</span>`,

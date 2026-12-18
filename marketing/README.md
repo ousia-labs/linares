@@ -24,11 +24,14 @@ after edits, then refresh. The preview serves only `dist/`, disables caching and
 sends `X-Robots-Tag: noindex, nofollow`. It does not expose source files.
 English is `/`, Spanish `/es/`, Catalan `/ca/`, German `/de/`, French `/fr/`,
 Italian `/it/` and European Portuguese `/pt/`, matching the app’s languages.
-The homepage opens with a muted film. A standalone “How it works” title precedes
+The homepage opens with the knight poster and a centered blue play button.
+Playback starts with sound on request. Click or tap the film to pause or resume,
+or use Space or Enter with the film button focused. Scrolling the film out of
+view pauses it until the visitor resumes. A standalone “How it works” title precedes
 three illustrated steps, then platform downloads. Scrolling in either direction
 fades out the current section and brings the adjacent one into view. With
-JavaScript disabled, the video has native controls and all sections remain readable. Reduced motion
-disables autoplay and scroll effects.
+JavaScript disabled, the video has native controls and all sections remain readable.
+Reduced motion disables scroll effects.
 The header links to `/faq/` in the current language. All three answers are
 visible on that page without JavaScript or scroll effects.
 Privacy and terms are at `/privacy/` and `/terms/`, also under every language prefix.
@@ -50,7 +53,8 @@ centers just the privacy and terms links.
   viewport height so hiding the address bar does not move the stops.
 - `locales/*.json`: complete translated text. Missing/extra keys and empty values fail the build.
 - `assets/` contains the brand vectors, film (`linares.mp4`), poster
-  (`knight.jpg`) and three WebP illustrations. The build and local preview
+  (`knight.jpg`), social preview (`knight-play.jpg`) and three WebP illustrations.
+  The build and local preview
   share the public media list in `scripts/build.mjs`. Keep the film project
   and alternate cuts in the ignored `video/` folder at the repository root.
   Only the published film belongs in `marketing/assets/linares.mp4`.

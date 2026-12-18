@@ -12,20 +12,30 @@
   overflow: hidden;
 }
 .cinema video { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+/* Keep the knight's face clear of the centered play button on the poster. */
+@media (aspect-ratio > 1/1) {
+  .cinema.fresh video:not([controls]) {
+    transform: scale(1.16);
+    transform-origin: top left;
+  }
+}
 .cinema:fullscreen { border-radius: 0; background: #111; }
 .cinema .bar:not([hidden]) {
   position: absolute;
-  inset: auto 0 0;
+  inset: 0;
   display: flex;
-  align-items: center;
-  padding: 64px 21px 20px 27px;
+  align-items: flex-end;
+  padding: 0 21px 20px 27px;
   gap: 4px;
   color: #fff;
   pointer-events: none;
-  background: linear-gradient(transparent, rgba(8, 7, 6, .46));
+  background: linear-gradient(transparent, rgba(8, 7, 6, .46)) bottom / 100% 128px no-repeat;
 }
+.cinema.fresh .bar { background: none; }
+.cinema.fresh .bar > :not(.toggle) { display: none; }
 .cinema.paper .bar { background: none; color: var(--ink); }
 .bar button {
+  position: relative;
   appearance: none;
   display: flex;
   align-items: center;
@@ -41,26 +51,30 @@
 }
 .bar svg { width: 22px; height: 22px; }
 .bar button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-.bar button:hover { opacity: .83; }
-.bar .audio { margin-right: auto; gap: 10px; font-size: 15px; font-weight: 510; }
-.fresh .audio {
-  padding: 0 16px;
-  border: 1px solid #fff4;
-  border-radius: 32px;
-  background: #17171688;
-  backdrop-filter: blur(8px);
+.bar button:not(.toggle):hover { opacity: .83; }
+/* The whole film is one play/pause button. Leave the final title clear for replay. */
+.cinema:not(.ended) .toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline-offset: -5px;
+  border-radius: inherit;
 }
-.fresh.paper .audio { border-color: #0002; background: #fff3; }
+.toggle .show {
+  color: var(--blue);
+  width: auto;
+  height: clamp(56px, 24%, 152px);
+  aspect-ratio: 1;
+}
+.bar .audio { margin-right: auto; }
+.ended .audio { order: -1; }
 .audio svg { width: 19px; height: 19px; }
 .cinema:not(.paused) .show,
-.cinema.paused .stop,
 .cinema:not(.ended) .again,
 .cinema.ended .show,
 .cinema:not(.muted) .quiet,
-.cinema.muted .loud,
-.cinema:not(.fresh) .audio span { display: none; }
-.cinema.muted.fresh .quiet { display: none; }
-.cinema.muted.fresh .loud { display: block; }
+.cinema.muted .loud { display: none; }
 .bar input {
   position: absolute;
   appearance: none;
@@ -80,9 +94,7 @@
 .ended .bar input { visibility: hidden; }
 
 @media (max-width: 760px) {
-  .cinema .bar:not([hidden]) { padding: 26px 9px 10px 14px; gap: 0; }
-  .bar .audio { font-size: 13px; gap: 8px; }
-  .fresh .audio { min-height: 36px; padding: 0 12px; }
+  .cinema .bar:not([hidden]) { padding: 0 9px 10px 14px; gap: 0; background-size: 100% 80px; }
   .bar svg { width: 20px; height: 20px; }
   .audio svg { width: 16px; height: 16px; }
   .walkthrough { padding-block: 45px 72px; }
@@ -119,6 +131,7 @@
     max-height: var(--film-space);
   }
   .cinema:not(:fullscreen) video { object-fit: cover; }
+  .cinema.fresh video { object-position: 34% center; }
 }
 
 /* Illustrated steps */

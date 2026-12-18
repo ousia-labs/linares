@@ -6,50 +6,28 @@ function startFilm() {
   const full = cinema.querySelector(".full");
   const seek = cinema.querySelector("input");
   const copy = cinema.dataset;
-  let fresh = true;
-  let autoPaused = false;
 
   function sync() {
     cinema.classList.toggle("paused", video.paused);
     cinema.classList.toggle("ended", video.ended);
     // The film cuts from charcoal to the light title card at 27 seconds.
     cinema.classList.toggle("paper", video.currentTime >= 27);
-    cinema.classList.toggle("fresh", fresh);
     cinema.classList.toggle("muted", video.muted);
-    toggle.ariaLabel = video.ended ? copy.replay : video.paused ? copy.play : copy.pause;
-    audio.ariaLabel = fresh ? audio.textContent.trim() : video.muted ? copy.sound : copy.mute;
-    toggle.title = toggle.ariaLabel;
+    if (!cinema.classList.contains("fresh")) {
+      toggle.ariaLabel = video.ended ? copy.replay : video.paused ? copy.play : copy.pause;
+    }
+    audio.ariaLabel = video.muted ? copy.sound : copy.mute;
     audio.title = audio.ariaLabel;
     if (Number.isFinite(video.duration)) seek.max = video.duration;
     seek.value = video.currentTime;
     seek.style.setProperty("--progress", (video.currentTime / seek.max * 100) + "%");
   }
 
-  function play() {
-    video.play().catch(sync);
-  }
-
-  function togglePlayback() {
-    if (!video.paused) return video.pause();
-    if (fresh && video.currentTime === 0) {
-      fresh = false;
-      video.muted = false;
-    }
-    play();
-  }
-
-  toggle.onclick = video.onclick = togglePlayback;
-  audio.onclick = () => {
-    if (fresh || video.ended) {
-      video.currentTime = 0;
-      video.muted = false;
-      fresh = false;
-      play();
-    } else {
-      video.muted = !video.muted;
-    }
-    sync();
+  toggle.onclick = video.onclick = () => {
+    if (video.paused) video.play().catch(sync);
+    else video.pause();
   };
+  audio.onclick = () => { video.muted = !video.muted; };
   full.onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.fullscreenEnabled) cinema.requestFullscreen();
@@ -57,6 +35,7 @@ function startFilm() {
   };
   if (!document.fullscreenEnabled && !video.webkitEnterFullscreen) full.remove();
   seek.oninput = () => { video.currentTime = Number(seek.value); };
+  video.addEventListener("playing", () => cinema.classList.remove("fresh"), { once: true });
   for (const event of ["loadedmetadata", "play", "playing", "pause", "timeupdate", "seeked", "volumechange", "ended"]) {
     video.addEventListener(event, sync);
   }
@@ -65,16 +44,9 @@ function startFilm() {
   video.controls = false;
   cinema.querySelector(".bar").hidden = false;
   sync();
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData) play();
 
   new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting && !video.paused) {
-      video.pause();
-      autoPaused = true;
-    } else if (entry.isIntersecting && autoPaused) {
-      autoPaused = false;
-      play();
-    }
+    if (!entry.isIntersecting && !video.paused) video.pause();
   }).observe(cinema);
 }
 

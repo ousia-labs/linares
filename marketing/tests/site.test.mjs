@@ -69,7 +69,10 @@ test("the film, illustrations and downloads are localized and self-contained", a
     assert.match(html, /<script src="\/home\.js\?v=[a-f0-9]{16}" defer><\/script>/);
     assert.equal((html.match(/<script\b/g) ?? []).length, 1);
     assert.match(html, /<div id="smooth-wrapper">\s*<div id="smooth-content">[\s\S]*<main id="main">/);
-    assert.match(html, /<video controls playsinline preload="none" muted poster="\/assets\/knight\.jpg"/);
+    assert.match(html, /<video controls playsinline preload="none" poster="\/assets\/knight\.jpg"/);
+    assert.doesNotMatch(html, /<video[^>]*\b(?:autoplay|muted)\b|class="stop"/);
+    assert.equal(html.match(/class="toggle"/g)?.length, 1);
+    assert.ok(html.includes(renderTemplate('class="toggle" aria-label="{{FILM_PLAY_WITH_SOUND}}"', copy)));
     assert.match(html, /src="\/assets\/linares\.mp4"/);
     for (const [, file] of html.matchAll(/(?:src|poster)="\/([^"?]+)/g)) assert.ok(pages[file], file);
     assert.match(html, /href="#availability"/);
@@ -89,6 +92,35 @@ test("the film, illustrations and downloads are localized and self-contained", a
       assert.doesNotMatch(pages[path.slice(1) + route + "/index.html"], /<script\b|<video\b/);
     }
   }
+});
+
+test("all seven homepages share the film card and keep their own destination", async () => {
+  const origin = "https://example.test";
+  const pages = await renderSite({ ...local, origin });
+  const catalogues = await loadCatalogues();
+  const images = new Set();
+  for (const { code, path } of languages) {
+    const head = pages[path.slice(1) + "index.html"].split("</head>")[0];
+    assert.ok(head.includes(`<meta property="og:url" content="${origin + path}">`));
+    assert.match(head, /property="og:title" content="Linares"/);
+    const tagline = catalogues[code].HERO_TITLE.replaceAll("\n", " ");
+    assert.ok(head.includes(renderTemplate('<meta property="og:description" content="{{TAGLINE}}">', { TAGLINE: tagline })));
+    assert.ok(head.includes(renderTemplate('<meta property="og:image:alt" content="{{FILM_PREVIEW_ALT}}">', catalogues[code])));
+    assert.match(head, /name="twitter:card" content="summary_large_image"/);
+    const urls = [...head.matchAll(/property="og:image" content="([^"]+)"/g)];
+    assert.equal(urls.length, 1);
+    images.add(urls[0][1]);
+    for (const route of routes.slice(1)) {
+      assert.doesNotMatch(pages[path.slice(1) + route + "index.html"], /og:image|twitter:card/);
+    }
+  }
+  assert.equal(images.size, 1);
+  const [url] = images;
+  assert.match(url, /^https:\/\/example\.test\/assets\/knight-play\.jpg\?v=[a-f0-9]{16}$/);
+  const image = pages[new URL(url).pathname.slice(1)];
+  assert.equal(image.readUInt16BE(0), 0xffd8);
+  assert.ok(image.length < 600_000);
+  assert.doesNotMatch((await renderSite(local))["index.html"], /og:image|twitter:card/);
 });
 
 test("FAQ answers are always visible on a separate localized page", async () => {
@@ -210,7 +242,7 @@ test("loopback preview serves public routes, correct 404s and no source files", 
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
   for (const [file, type] of [["home.css", "text/css"], ["home.js", "text/javascript"], ["assets/knight.jpg", "image/jpeg"],
-    ["assets/capture.webp", "image/webp"], ["assets/discover.webp", "image/webp"], ["assets/ask.webp", "image/webp"]]) {
+    ["assets/knight-play.jpg", "image/jpeg"], ["assets/capture.webp", "image/webp"], ["assets/discover.webp", "image/webp"], ["assets/ask.webp", "image/webp"]]) {
     const response = await fetch(base + "/" + file + "?v=test");
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type").split(";")[0], type);

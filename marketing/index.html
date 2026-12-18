@@ -8,9 +8,10 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Linares">
-  <meta property="og:title" content="{{SOCIAL_TITLE}}">
-  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:title" content="Linares">
+  <meta property="og:description" content="{{SOCIAL_DESCRIPTION}}">
   <meta property="og:locale" content="{{SOCIAL_LOCALE}}">
+  {{FILM_PREVIEW}}
   {{URL_METADATA}}
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{STYLESHEET}}">
@@ -27,18 +28,19 @@
       <h1 class="sr" id="hero-title">{{HERO_TITLE}}</h1>
       <div class="cinema paused fresh" data-play="{{FILM_PLAY}}" data-pause="{{FILM_PAUSE}}"
            data-mute="{{FILM_MUTE}}" data-sound="{{FILM_SOUND_ON}}" data-replay="{{FILM_REPLAY}}">
-        <video controls playsinline preload="none" muted poster="/assets/knight.jpg"
+        <video controls playsinline preload="none" poster="/assets/knight.jpg"
                aria-label="{{SOCIAL_TITLE}}" src="/assets/linares.mp4"></video>
         <div class="bar" hidden>
+          <button type="button" class="toggle" aria-label="{{FILM_PLAY_WITH_SOUND}}">
+            <svg class="show" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="50" fill="currentColor"/>
+              <path d="M37 27 76 50 37 73Z" fill="white"/>
+            </svg>
+            <svg class="again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.65 7"/></svg>
+          </button>
           <button type="button" class="audio">
             <svg class="loud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
             <svg class="quiet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16.5 9.5l5 5m0-5-5 5"/></svg>
-            <span>{{FILM_PLAY_WITH_SOUND}}</span>
-          </button>
-          <button type="button" class="toggle" aria-label="{{FILM_PLAY}}">
-            <svg class="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 20 12 7 20Z" fill="currentColor" stroke="none"/></svg>
-            <svg class="stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14" stroke-width="3"/></svg>
-            <svg class="again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.65 7"/></svg>
           </button>
           <button type="button" class="full" aria-label="{{FILM_FULLSCREEN}}">
             <svg class="large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
